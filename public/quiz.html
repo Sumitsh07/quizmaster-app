@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Quiz - QuizMaster</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --tb-blue:#1a73e8; --tb-dark:#0d47a1; --tb-green:#1e8c45; --tb-red:#d32f2f;
+      --tb-orange:#f57c00; --tb-bg:#f0f4f9; --tb-white:#fff;
+      --tb-border:#dadce0; --tb-text:#202124; --tb-muted:#5f6368;
+      --tb-purple:#6200ee; --tb-answered:#1e8c45; --tb-shadow:0 2px 8px rgba(0,0,0,.12);
+    }
+    html,body{height:100%;overflow:hidden;font-family:'Segoe UI',Roboto,system-ui,sans-serif;background:var(--tb-bg);color:var(--tb-text)}
+
+    /* ══ WAITING ══ */
+    #waitScreen{position:fixed;inset:0;background:linear-gradient(135deg,#1a73e8,#0d47a1);display:flex;align-items:center;justify-content:center;z-index:200}
+    .wait-card{background:#fff;border-radius:20px;padding:40px 32px;text-align:center;max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .wait-logo{font-size:48px;margin-bottom:16px}
+    .wait-title{font-size:22px;font-weight:700;color:var(--tb-text);margin-bottom:8px}
+    .wait-sub{color:var(--tb-muted);font-size:14px;margin-bottom:28px}
+    .wait-dots{display:flex;gap:8px;justify-content:center;margin-bottom:20px}
+    .wd{width:10px;height:10px;border-radius:50%;background:var(--tb-blue);animation:wd 1.4s infinite}
+    .wd:nth-child(2){animation-delay:.2s}.wd:nth-child(3){animation-delay:.4s}
+    @keyframes wd{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+    .wait-name{background:#f0f4f9;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;color:var(--tb-muted)}
+    .wait-status{font-size:13px;color:var(--tb-muted);margin-top:16px}
+
+    /* ══ MAIN QUIZ LAYOUT ══ */
+    #quizScreen{display:none;position:fixed;inset:0;flex-direction:column;background:var(--tb-bg)}
+    #quizScreen.active{display:flex}
+
+    /* TOP BAR */
+    .tb-topbar{background:var(--tb-blue);color:#fff;padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(26,115,232,.4)}
+    .tb-top-left{display:flex;align-items:center;gap:10px}
+    .tb-logo{font-weight:800;font-size:16px}
+    .tb-title{font-size:13px;opacity:.85;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tb-timer{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:16px;font-weight:700;font-size:14px;display:none}
+    .tb-timer.warn{background:rgba(211,47,47,.8);animation:tp 1s infinite}
+    @keyframes tp{0%,100%{opacity:1}50%{opacity:.5}}
+    .tb-menu-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+    /* QUESTION SCROLL AREA */
+    .tb-content{flex:1;overflow-y:auto;padding:12px 12px 0;-webkit-overflow-scrolling:touch}
+
+    /* QUESTION CARD */
+    .tb-qcard{background:var(--tb-white);border-radius:14px;overflow:hidden;box-shadow:var(--tb-shadow);margin-bottom:12px}
+    .tb-qcard-header{background:var(--tb-blue);padding:10px 16px;display:flex;align-items:center;justify-content:space-between}
+    .tb-qcard-num{color:#fff;font-weight:700;font-size:14px}
+    .tb-qcard-status{background:rgba(255,255,255,.25);color:#fff;font-size:12px;padding:3px 10px;border-radius:12px;font-weight:600}
+    .tb-qcard-status.answered{background:rgba(30,140,69,.7)}
+
+    /* QUESTION IMAGE — Full width */
+    .tb-q-img-box{width:100%;background:#000;position:relative;overflow:hidden}
+    .tb-q-img{width:100%;display:block;cursor:zoom-in;max-height:280px;object-fit:contain;background:#1a1a2e}
+    .tb-q-img.full{max-height:400px}
+
+    /* QUESTION TEXT (if any) */
+    .tb-qtext{padding:14px 16px;font-size:16px;font-weight:600;line-height:1.6;color:var(--tb-text);border-bottom:1px solid var(--tb-border)}
+
+    /* OPTIONS IMAGE (cropped bottom) */
+    .tb-opts-img-box{padding:10px 12px 4px;background:#f8f9ff;border-bottom:1px solid var(--tb-border)}
+    .tb-opts-img-label{font-size:11px;font-weight:700;color:var(--tb-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+    .tb-opts-img{width:100%;border-radius:8px;display:block;border:1px solid var(--tb-border)}
+
+    /* CLICKABLE OPTIONS (A B C D) */
+    .tb-options{padding:10px 12px 12px}
+    .tb-opt{
+      display:flex;align-items:center;gap:12px;
+      padding:14px 16px;border-radius:10px;
+      border:2px solid var(--tb-border);
+      background:var(--tb-white);cursor:pointer;
+      transition:all .15s;margin-bottom:9px;
+      min-height:52px;
+    }
+    .tb-opt:active{transform:scale(.98)}
+    .tb-opt.selected{border-color:var(--tb-blue);background:#e8f0fe}
+    .tb-opt.selected .tb-opt-circle{background:var(--tb-blue);color:#fff;border-color:var(--tb-blue)}
+    .tb-opt-circle{
+      width:36px;height:36px;border-radius:50%;
+      border:2px solid var(--tb-border);
+      display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:15px;flex-shrink:0;
+      color:var(--tb-blue);background:#e8f0fe;
+      transition:all .15s;
+    }
+    .tb-opt-text{font-size:15px;font-weight:500;color:var(--tb-text);line-height:1.4;flex:1}
+    .tb-opt-img{max-height:48px;border-radius:6px;border:1px solid var(--tb-border);object-fit:contain}
+
+    /* NO OPTIONS (image only) */
+    .tb-no-opt-hint{background:#fffde7;border:1.5px solid #fbc02d;border-radius:10px;padding:12px 16px;font-size:13px;color:#5d4037;margin:8px 12px 12px;line-height:1.5}
+
+    /* BOTTOM NAVIGATION */
+    .tb-bottombar{background:var(--tb-white);border-top:2px solid var(--tb-border);padding:10px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+    .tb-btn{flex:1;padding:12px 8px;border-radius:10px;border:none;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+    .tb-btn:active{transform:scale(.97)}
+    .tb-btn-prev{background:#f0f4f9;color:var(--tb-text);border:1.5px solid var(--tb-border)}
+    .tb-btn-clear{background:#fff3f3;color:var(--tb-red);border:1.5px solid #ffcdd2;font-size:13px;flex:.7}
+    .tb-btn-next{background:var(--tb-blue);color:#fff}
+    .tb-btn-submit{background:var(--tb-green);color:#fff}
+
+    /* PROGRESS BAR */
+    .tb-progress{height:3px;background:#e8f0fe;flex-shrink:0}
+    .tb-progress-fill{height:100%;background:var(--tb-blue);transition:width .3s}
+
+    /* ══ PALETTE DRAWER ══ */
+    .pal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150;display:none}
+    .pal-overlay.open{display:block}
+    .pal-drawer{position:fixed;right:0;top:0;bottom:0;width:min(300px,85vw);background:var(--tb-white);z-index:160;box-shadow:-4px 0 20px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+    .pal-drawer.open{transform:translateX(0)}
+    .pal-header{background:var(--tb-blue);color:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+    .pal-header h3{font-size:16px;font-weight:700}
+    .pal-close{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .pal-scroll{flex:1;overflow-y:auto;padding:16px}
+    .pal-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+    .pal-leg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--tb-muted)}
+    .pal-dot{width:16px;height:16px;border-radius:4px;flex-shrink:0}
+    .pd-ans{background:var(--tb-answered)}.pd-cur{background:var(--tb-blue)}.pd-unt{background:#e0e0e0;border:1px solid #bdbdbd}
+    .pal-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+    .pal-btn{aspect-ratio:1;border-radius:8px;border:2px solid var(--tb-border);background:var(--tb-white);font-weight:700;font-size:14px;cursor:pointer;transition:all .15s}
+    .pal-btn.cur{background:var(--tb-blue);border-color:var(--tb-blue);color:#fff}
+    .pal-btn.ans{background:var(--tb-answered);border-color:var(--tb-answered);color:#fff}
+    .pal-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .ps{background:var(--tb-bg);border-radius:10px;padding:12px 8px;text-align:center}
+    .ps-n{font-size:24px;font-weight:800;display:block;margin-bottom:3px}
+    .ps-l{font-size:11px;color:var(--tb-muted);font-weight:600;text-transform:uppercase}
+    .ps-n.g{color:var(--tb-green)}.ps-n.b{color:var(--tb-blue)}.ps-n.gr{color:var(--tb-muted)}
+    .pal-submit{margin:16px;padding:14px;background:var(--tb-green);color:#fff;border:none;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;width:calc(100% - 32px)}
+
+    /* ══ SUMMARY ══ */
+    #summaryScreen{display:none;position:fixed;inset:0;overflow-y:auto;background:var(--tb-bg)}
+    .sum-wrap{max-width:700px;margin:0 auto;padding:20px 14px 60px}
+    .sum-hero{background:linear-gradient(135deg,var(--tb-blue),var(--tb-purple));border-radius:18px;padding:28px 24px;text-align:center;color:#fff;margin-bottom:20px}
+    .sum-hero h1{font-size:26px;font-weight:800;margin-bottom:6px}
+    .sum-hero p{opacity:.85;font-size:14px}
+    .sum-scores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+    .sum-scores.has4{grid-template-columns:repeat(2,1fr)}
+    .ss{background:#fff;border-radius:12px;padding:16px 10px;text-align:center;box-shadow:var(--tb-shadow)}
+    .ss-n{font-size:30px;font-weight:800;display:block;margin-bottom:4px}
+    .ss-l{font-size:11px;color:var(--tb-muted);font-weight:700;text-transform:uppercase}
+    .ss-pct{background:var(--tb-blue);}.ss-pct .ss-n,.ss-pct .ss-l{color:#fff}
+    .ss-cor .ss-n{color:var(--tb-green)}.ss-wr .ss-n{color:var(--tb-red)}.ss-sk .ss-n{color:var(--tb-muted)}
+
+    .sum-section{font-size:17px;font-weight:700;margin:20px 0 12px}
+    .sum-row{background:#fff;border-radius:12px;overflow:hidden;margin-bottom:12px;box-shadow:var(--tb-shadow);border-left:5px solid var(--tb-border)}
+    .sum-row.sr-cor{border-left-color:var(--tb-green)}.sum-row.sr-wr{border-left-color:var(--tb-red)}.sum-row.sr-sk{border-left-color:#9e9e9e}
+    .sum-row-head{padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--tb-border)}
+    .sr-icon{font-size:20px}.sr-num{font-weight:800;font-size:15px}
+    .sum-row-body{padding:12px 14px}
+    .sr-img{width:100%;border-radius:8px;max-height:200px;object-fit:contain;border:1px solid var(--tb-border);margin-bottom:10px;display:block}
+    .sr-img.opts-img{max-height:120px}
+    .sr-txt{font-size:15px;font-weight:500;line-height:1.5;margin-bottom:12px}
+    .sr-opts{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+    .sr-opt{padding:5px 13px;border-radius:7px;font-size:13px;border:1.5px solid var(--tb-border);background:var(--tb-bg);font-weight:500}
+    .sr-opt.sro-cor{background:#e6f9ed;border-color:var(--tb-green);color:#155724;font-weight:700}
+    .sr-opt.sro-wr{background:#fde8e8;border-color:var(--tb-red);color:#7b1818;font-weight:700;text-decoration:line-through}
+    .sr-opt.sro-sel{background:#e8f0fe;border-color:var(--tb-blue);color:#1a237e;font-weight:700}
+    .sr-ans{font-size:13px;color:var(--tb-muted);margin-top:4px}
+    .sr-ans .your{font-weight:700;color:var(--tb-blue)}.sr-ans .your.wr{color:var(--tb-red)}.sr-ans .corr{font-weight:700;color:var(--tb-green)}
+    .sum-actions{display:flex;gap:10px;justify-content:center;margin-top:24px}
+    .sum-btn{padding:13px 28px;border-radius:12px;font-weight:700;font-size:15px;border:none;cursor:pointer}
+    .sum-btn-home{background:var(--tb-blue);color:#fff}.sum-btn-print{background:#fff;color:var(--tb-text);border:1.5px solid var(--tb-border)}
+
+    /* ZOOM OVERLAY */
+    .zoom-ov{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:999;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .zoom-ov img{max-width:100vw;max-height:100vh;object-fit:contain}
+    .zoom-x{position:absolute;top:16px;right:16px;color:#fff;font-size:28px;background:rgba(255,255,255,.2);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(60px);background:#333;color:#fff;padding:10px 22px;border-radius:24px;font-size:14px;font-weight:600;opacity:0;transition:all .25s;z-index:500;white-space:nowrap;pointer-events:none}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    @media print{.tb-topbar,.tb-bottombar,.pal-overlay,.pal-drawer,.tb-btn{display:none!important}.sum-actions{display:none!important}}
+  </style>
+</head>
+<body>
+
+<!-- ══ WAITING ══ -->
+<div id="waitScreen">
+  <div class="wait-card">
+    <div class="wait-logo">⚡</div>
+    <h2 class="wait-title" id="wTitle">Loading...</h2>
+    <p class="wait-sub" id="wSub">Kripya wait karein</p>
+    <div class="wait-dots"><div class="wd"></div><div class="wd"></div><div class="wd"></div></div>
+    <div class="wait-name">👤 <span id="wName">-</span></div>
+    <p class="wait-status" id="wStatus">Admin ke start karne ka wait karo...</p>
+  </div>
+</div>
+
+<!-- ══ QUIZ SCREEN ══ -->
+<div id="quizScreen">
+  <!-- Top Bar -->
+  <div class="tb-topbar">
+    <div class="tb-top-left">
+      <span class="tb-logo">⚡</span>
+      <span class="tb-title" id="tbTitle">Quiz</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="tb-timer" id="tbTimer">⏱ <span id="tbTimerTxt">00:00</span></div>
+      <span style="font-size:13px;color:rgba(255,255,255,.85);font-weight:600"><span id="tbAtt">0</span>/<span id="tbTot">0</span></span>
+      <button class="tb-menu-btn" onclick="openPalette()">☰</button>
+    </div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="tb-progress"><div class="tb-progress-fill" id="tbProgress" style="width:0%"></div></div>
+
+  <!-- Content -->
+  <div class="tb-content" id="tbContent">
+    <!-- Question card rendered here -->
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="tb-bottombar">
+    <button class="tb-btn tb-btn-prev" id="btnPrev" onclick="goTo(curIdx-1)">◀ Prev</button>
+    <button class="tb-btn tb-btn-clear" onclick="clearAns()">✕</button>
+    <button class="tb-btn tb-btn-next" id="btnNext" onclick="goTo(curIdx+1)">Next ▶</button>
+  </div>
+</div>
+
+<!-- ══ PALETTE DRAWER ══ -->
+<div class="pal-overlay" id="palOverlay" onclick="closePalette()"></div>
+<div class="pal-drawer" id="palDrawer">
+  <div class="pal-header">
+    <h3>Question Palette</h3>
+    <button class="pal-close" onclick="closePalette()">✕</button>
+  </div>
+  <div class="pal-scroll">
+    <div class="pal-legend">
+      <div class="pal-leg"><div class="pal-dot pd-ans"></div>Answered</div>
+      <div class="pal-leg"><div class="pal-dot pd-cur"></div>Current</div>
+      <div class="pal-leg"><div class="pal-dot pd-unt"></div>Not Attempted</div>
+    </div>
+    <div class="pal-grid" id="palGrid"></div>
+    <div class="pal-stats">
+      <div class="ps"><span class="ps-n g" id="psA">0</span><span class="ps-l">Done</span></div>
+      <div class="ps"><span class="ps-n gr" id="psS">0</span><span class="ps-l">Skipped</span></div>
+      <div class="ps"><span class="ps-n b" id="psT">0</span><span class="ps-l">Total</span></div>
+    </div>
+  </div>
+  <button class="pal-submit" onclick="closePalette();confirmSubmit()">🎯 Submit Quiz</button>
+</div>
+
+<!-- ══ SUMMARY ══ -->
+<div id="summaryScreen">
+  <div class="sum-wrap">
+    <div class="sum-hero">
+      <div style="font-size:18px;font-weight:800;margin-bottom:12px">⚡ QuizMaster</div>
+      <h1>🎉 Test Complete!</h1>
+      <p id="sumName"></p>
+    </div>
+    <div class="sum-scores" id="sumScores"></div>
+    <div class="sum-section">📋 Question-wise Review</div>
+    <div id="sumRows"></div>
+    <div class="sum-actions">
+      <button class="sum-btn sum-btn-home" onclick="location.href='/'">🏠 Home</button>
+      <button class="sum-btn sum-btn-print" onclick="window.print()">🖨️ Print</button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const quizId=location.pathname.split('/')[2];
+const params=new URLSearchParams(location.search);
+let uname=params.get('name')||localStorage.getItem('qn_'+quizId)||'';
+const pid=localStorage.getItem('pid_'+quizId)||('P'+Date.now());
+localStorage.setItem('pid_'+quizId,pid);
+
+let questions=[], answers={}, curIdx=0, timerSec=0, timerInt=null;
+const socket=io();
+const LETTERS=['A','B','C','D','E'];
+
+// ── INIT ──
+async function init(){
+  if(!uname){uname=prompt('Apna naam daalo:')||'Student';}
+  localStorage.setItem('qn_'+quizId,uname);
+  document.getElementById('wName').textContent=uname;
+
+  const r=await fetch('/api/quiz/'+quizId);
+  if(!r.ok){document.getElementById('wStatus').textContent='❌ Quiz nahi mili! ID check karo.';return;}
+  const q=await r.json();
+  document.getElementById('wTitle').textContent=q.title;
+  document.getElementById('wSub').textContent='Admin: '+q.adminName;
+  document.getElementById('tbTitle').textContent=q.title;
+  socket.emit('join-quiz',{quizId,name:uname,participantId:pid});
+  if(q.status==='live') startQuiz(q.questions,q.timeLimit);
+  else if(q.status==='ended') document.getElementById('wStatus').textContent='⛔ Yeh quiz end ho chuki hai.';
+}
+
+socket.on('quiz-started',({questions:qs,timeLimit})=>startQuiz(qs,timeLimit));
+socket.on('quiz-ended',()=>{if(Object.keys(answers).length>0)submitQuiz();});
+
+// ── START ──
+function startQuiz(qs,tl){
+  questions=qs;
+  document.getElementById('waitScreen').style.display='none';
+  document.getElementById('quizScreen').classList.add('active');
+  document.getElementById('tbTot').textContent=qs.length;
+  document.getElementById('psT').textContent=qs.length;
+  buildPalette();
+  renderQ(0);
+  if(tl&&tl>0){timerSec=tl*60;document.getElementById('tbTimer').style.display='flex';runTimer();}
+}
+
+// ── RENDER QUESTION ──
+function renderQ(idx){
+  curIdx=idx;
+  const q=questions[idx];
+  const isAns=!!answers[q.id];
+  const pct=Math.round(((idx+1)/questions.length)*100);
+
+  document.getElementById('tbProgress').style.width=pct+'%';
+  document.getElementById('btnPrev').disabled=(idx===0);
+  document.getElementById('btnPrev').style.opacity=(idx===0)?'0.4':'1';
+
+  // Build question HTML
+  let html=`<div class="tb-qcard">
+    <div class="tb-qcard-header">
+      <span class="tb-qcard-num">Question ${idx+1} of ${questions.length}</span>
+      <span class="tb-qcard-status ${isAns?'answered':''}">${isAns?'✅ Answered':'⬜ Not Attempted'}</span>
+    </div>`;
+
+  // ── QUESTION IMAGE (top crop or full) ──
+  if(q.qImage){
+    html+=`<div class="tb-q-img-box">
+      <img class="tb-q-img" src="${q.qImage}" onclick="zoomImg('${q.qImage}')" alt="Question">
+    </div>`;
+  } else if(q.image && !q.optsImage){
+    // Full image (no crop done)
+    html+=`<div class="tb-q-img-box">
+      <img class="tb-q-img full" src="${q.image}" onclick="zoomImg('${q.image}')" alt="Question">
+    </div>`;
+  }
+
+  // Question text
+  if(q.text) html+=`<div class="tb-qtext">${q.text}</div>`;
+
+  // ── OPTIONS IMAGE (bottom crop) ──
+  if(q.optsImage){
+    html+=`<div class="tb-opts-img-box">
+      <div class="tb-opts-img-label">Options (image se)</div>
+      <img class="tb-opts-img" src="${q.optsImage}" onclick="zoomImg('${q.optsImage}')" alt="Options">
+    </div>`;
+  }
+
+  // ── CLICKABLE OPTION BUTTONS ──
+  if(q.options && q.options.length>0){
+    html+=`<div class="tb-options">`;
+    q.options.forEach((opt,i)=>{
+      const L=LETTERS[i];
+      const sel=answers[q.id]===L;
+      // opt can be text or base64 image
+      const isImg=opt.startsWith('data:image')||opt.startsWith('/uploads/');
+      html+=`<div class="tb-opt ${sel?'selected':''}" onclick="selectOpt(${q.id},'${L}',this)">
+        <div class="tb-opt-circle">${L}</div>
+        ${isImg
+          ?`<img class="tb-opt-img" src="${opt}" alt="${L}">`
+          :`<div class="tb-opt-text">${opt}</div>`}
+      </div>`;
+    });
+    html+=`</div>`;
+  } else {
+    html+=`<div class="tb-no-opt-hint">📌 Upar image mein options dekho aur answer yaad rakho — phir neeche A/B/C/D select karo
+      <div style="display:flex;gap:8px;margin-top:10px">
+        ${LETTERS.slice(0,4).map(L=>`<button onclick="selectOptSimple(${q.id},'${L}')" style="flex:1;padding:12px;border-radius:8px;border:2px solid ${answers[q.id]===L?'#1a73e8':'#dadce0'};background:${answers[q.id]===L?'#e8f0fe':'#fff'};font-weight:800;font-size:16px;color:${answers[q.id]===L?'#1a73e8':'#333'};cursor:pointer">${L}</button>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  html+=`</div>`; // close qcard
+
+  // Last question — show submit button
+  if(idx===questions.length-1){
+    html+=`<button onclick="confirmSubmit()" style="width:100%;margin-top:12px;padding:16px;background:#1e8c45;color:#fff;border:none;border-radius:14px;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 4px 12px rgba(30,140,69,.35)">🎯 Quiz Submit Karo</button>`;
+    document.getElementById('btnNext').style.display='none';
+  } else {
+    document.getElementById('btnNext').style.display='flex';
+  }
+
+  document.getElementById('tbContent').innerHTML=html;
+  document.getElementById('tbContent').scrollTop=0;
+
+  // Update palette
+  document.querySelectorAll('.pal-btn').forEach((b,i)=>{
+    b.classList.toggle('cur',i===idx);
+    b.classList.toggle('ans',!!answers[questions[i].id]);
+  });
+}
+
+// ── SELECT OPTION ──
+function selectOpt(qId,L,el){
+  answers[qId]=L;
+  document.querySelectorAll('.tb-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  el.querySelector('.tb-opt-circle').style.background='#1a73e8';
+  el.querySelector('.tb-opt-circle').style.color='#fff';
+  afterSelect(qId);
+}
+
+function selectOptSimple(qId,L){
+  answers[qId]=L;
+  afterSelect(qId);
+  renderQ(curIdx); // re-render to show selection
+}
+
+function afterSelect(qId){
+  updateCounts();
+  document.querySelectorAll('.pal-btn').forEach((b,i)=>{if(questions[i].id===qId)b.classList.add('ans');});
+  // Update status badge
+  const badge=document.querySelector('.tb-qcard-status');
+  if(badge){badge.textContent='✅ Answered';badge.classList.add('answered');}
+  // Auto-save
+  fetch('/api/quiz/'+quizId+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participantId:pid,questionId:qId,answer:answers[qId]})});
+}
+
+function clearAns(){
+  const q=questions[curIdx];
+  delete answers[q.id];
+  updateCounts();
+  renderQ(curIdx);
+}
+
+function goTo(idx){
+  if(idx>=0&&idx<questions.length) renderQ(idx);
+}
+
+// ── PALETTE ──
+function buildPalette(){
+  document.getElementById('palGrid').innerHTML=
+    questions.map((q,i)=>`<button class="pal-btn ${i===0?'cur':''}" onclick="closePalette();renderQ(${i})">${i+1}</button>`).join('');
+}
+function openPalette(){document.getElementById('palOverlay').classList.add('open');document.getElementById('palDrawer').classList.add('open');}
+function closePalette(){document.getElementById('palOverlay').classList.remove('open');document.getElementById('palDrawer').classList.remove('open');}
+function updateCounts(){
+  const a=Object.keys(answers).length;
+  document.getElementById('tbAtt').textContent=a;
+  document.getElementById('psA').textContent=a;
+  document.getElementById('psS').textContent=questions.length-a;
+}
+
+// ── TIMER ──
+function runTimer(){
+  timerInt=setInterval(()=>{
+    timerSec--;
+    const m=String(Math.floor(timerSec/60)).padStart(2,'0');
+    const s=String(timerSec%60).padStart(2,'0');
+    document.getElementById('tbTimerTxt').textContent=m+':'+s;
+    if(timerSec<=300) document.getElementById('tbTimer').classList.add('warn');
+    if(timerSec<=0){clearInterval(timerInt);submitQuiz();}
+  },1000);
+}
+
+// ── SUBMIT ──
+function confirmSubmit(){
+  const att=Object.keys(answers).length;
+  const skip=questions.length-att;
+  if(!confirm(`Quiz submit karna chahte ho?\n\n✅ Answered: ${att}\n⬜ Skipped: ${skip}\nTotal: ${questions.length}`)) return;
+  submitQuiz();
+}
+async function submitQuiz(){
+  if(timerInt) clearInterval(timerInt);
+  const r=await fetch('/api/quiz/'+quizId+'/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participantId:pid,name:uname,answers})});
+  const d=await r.json();
+  if(d.success) showSummary(d.summary,d.stats);
+}
+
+// ── SUMMARY ──
+function showSummary(summary,stats){
+  document.getElementById('quizScreen').classList.remove('active');
+  document.getElementById('summaryScreen').style.display='block';
+  document.getElementById('sumName').textContent='👤 '+uname;
+  const hasC=summary.some(s=>s.correctAnswer);
+  const pct=hasC?Math.round(stats.correct/stats.total*100):null;
+
+  let sc=`<div class="ss"><span class="ss-n" style="color:#1a73e8">${stats.total}</span><span class="ss-l">Total</span></div>
+    <div class="ss"><span class="ss-n" style="color:#0d47a1">${stats.attempted}</span><span class="ss-l">Attempted</span></div>
+    <div class="ss ss-sk"><span class="ss-n">${stats.skipped}</span><span class="ss-l">Skipped</span></div>`;
+  if(hasC) sc=`<div class="ss ss-cor"><span class="ss-n">${stats.correct}</span><span class="ss-l">Correct ✅</span></div>
+    <div class="ss ss-wr"><span class="ss-n">${stats.wrong}</span><span class="ss-l">Wrong ❌</span></div>`+sc;
+  if(pct!==null) sc+=`<div class="ss ss-pct"><span class="ss-n">${pct}%</span><span class="ss-l">Score</span></div>`;
+  const sg=document.getElementById('sumScores');
+  sg.innerHTML=sc; if(hasC) sg.classList.add('has4');
+
+  document.getElementById('sumRows').innerHTML=summary.map(s=>{
+    const cls=s.isCorrect===true?'sr-cor':s.isCorrect===false?'sr-wr':'sr-sk';
+    const icon=s.isCorrect===true?'✅':s.isCorrect===false?'❌':s.yourAnswer?'✍️':'⬜';
+    // Determine which image to show
+    const qImg=s.qImage||s.image;
+    const oImg=s.optsImage;
+    return `<div class="sum-row ${cls}">
+      <div class="sum-row-head"><span class="sr-icon">${icon}</span><span class="sr-num">Q${s.questionNum}</span></div>
+      <div class="sum-row-body">
+        ${qImg?`<img src="${qImg}" class="sr-img" onclick="zoomImg('${qImg}')" style="cursor:zoom-in">`:''}
+        ${s.questionText?`<div class="sr-txt">${s.questionText}</div>`:''}
+        ${oImg?`<img src="${oImg}" class="sr-img opts-img" onclick="zoomImg('${oImg}')" style="cursor:zoom-in">`:''}
+        ${s.options&&s.options.length?`<div class="sr-opts">${s.options.map((o,i)=>{
+          const L=LETTERS[i];let c='sr-opt';
+          if(s.correctAnswer===L) c+=' sro-cor';
+          else if(s.yourAnswer===L&&s.isCorrect===false) c+=' sro-wr';
+          else if(s.yourAnswer===L&&!s.correctAnswer) c+=' sro-sel';
+          return `<span class="${c}">${L}: ${o}</span>`;
+        }).join('')}</div>`:''}
+        <div class="sr-ans">
+          Aapka jawab: <span class="your ${s.isCorrect===false?'wr':''}">${s.yourAnswer||'Not Attempted'}</span>
+          ${s.correctAnswer?` | Sahi: <span class="corr">${s.correctAnswer}</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function zoomImg(src){
+  const d=document.createElement('div');d.className='zoom-ov';
+  d.innerHTML=`<img src="${src}"><button class="zoom-x" onclick="this.parentElement.remove()">✕</button>`;
+  d.onclick=e=>{if(e.target.classList.contains('zoom-ov'))d.remove();};
+  document.body.appendChild(d);
+}
+
+init();
+</script>
+</body>
+</html>

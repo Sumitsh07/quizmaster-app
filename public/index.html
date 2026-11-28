@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizMaster - TestBook Style</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="home-page">
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <nav class="navbar">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">QuizMaster</span>
+      </div>
+    </nav>
+
+    <div class="hero-content">
+      <h1>Quiz Banao, <span class="gradient-text">Test Karo!</span></h1>
+      <p>Screenshot upload karo → Questions auto-detect honge → 5-6 log attempt kar sakte hain</p>
+
+      <div class="action-cards">
+        <!-- Create Quiz Card -->
+        <div class="card create-card">
+          <div class="card-icon">🎯</div>
+          <h2>Naya Quiz Banao</h2>
+          <p>Admin bano aur apna test create karo</p>
+          <form id="createForm">
+            <input type="text" id="quizTitle" placeholder="Quiz ka naam (e.g. SSC Mock Test 1)" required>
+            <input type="text" id="adminName" placeholder="Aapka naam">
+            <div class="time-row">
+              <input type="number" id="timeLimit" placeholder="Time limit (minutes, 0 = unlimited)" min="0">
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <span>Quiz Create Karo</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Join Quiz Card -->
+        <div class="card join-card">
+          <div class="card-icon">🔗</div>
+          <h2>Quiz Join Karo</h2>
+          <p>Quiz ID dalkar test attempt karo</p>
+          <form id="joinForm">
+            <input type="text" id="joinCode" placeholder="Quiz ID daalo (e.g. AB3F9C)" maxlength="10" style="text-transform:uppercase" required>
+            <input type="text" id="joinName" placeholder="Aapka naam" required>
+            <button type="submit" class="btn btn-secondary">
+              <span>Join Karo</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-icon">🎉</div>
+      <h2>Quiz Ready Hai!</h2>
+      <div class="info-row">
+        <label>Quiz ID</label>
+        <div class="copy-field">
+          <span id="modalQuizId"></span>
+          <button onclick="copyText('modalQuizId')" class="copy-btn">📋</button>
+        </div>
+      </div>
+      <div class="info-row">
+        <label>Shareable Link</label>
+        <div class="copy-field">
+          <span id="modalLink" style="font-size:12px"></span>
+          <button onclick="copyText('modalLink')" class="copy-btn">📋</button>
+        </div>
+      </div>
+      <div class="info-row">
+        <label>Admin Code (Sirf Aapke Liye)</label>
+        <div class="copy-field admin-code-field">
+          <span id="modalAdminCode"></span>
+          <button onclick="copyText('modalAdminCode')" class="copy-btn">📋</button>
+        </div>
+      </div>
+      <p class="warn">⚠️ Admin Code save kar lo! Iske bina quiz manage nahi hogi.</p>
+      <div class="modal-actions">
+        <button onclick="goToAdmin()" class="btn btn-primary">Admin Panel Kholo →</button>
+        <button onclick="document.getElementById('successModal').classList.add('hidden')" class="btn btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let createdQuiz = null;
+
+    document.getElementById('createForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      btn.innerHTML = '<span>Creating...</span>';
+      btn.disabled = true;
+
+      const res = await fetch('/api/quiz/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: document.getElementById('quizTitle').value,
+          adminName: document.getElementById('adminName').value,
+          timeLimit: document.getElementById('timeLimit').value
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        createdQuiz = data;
+        document.getElementById('modalQuizId').textContent = data.quizId;
+        document.getElementById('modalLink').textContent = window.location.origin + '/quiz/' + data.quizId;
+        document.getElementById('modalAdminCode').textContent = data.adminCode;
+        document.getElementById('successModal').classList.remove('hidden');
+      }
+
+      btn.innerHTML = '<span>Quiz Create Karo</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+      btn.disabled = false;
+    });
+
+    document.getElementById('joinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('joinCode').value.trim().toUpperCase();
+      const name = document.getElementById('joinName').value.trim();
+      if (code && name) {
+        window.location.href = `/quiz/${code}?name=${encodeURIComponent(name)}`;
+      }
+    });
+
+    function goToAdmin() {
+      if (createdQuiz) {
+        localStorage.setItem('adminCode_' + createdQuiz.quizId, createdQuiz.adminCode);
+        window.location.href = `/admin/${createdQuiz.quizId}`;
+      }
+    }
+
+    function copyText(id) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector(`#${id} + .copy-btn`) || document.querySelector(`.copy-btn`);
+        // show toast
+        showToast('Copied!');
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.classList.add('show'), 10);
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2000);
+    }
+  </script>
+</body>
+</html>

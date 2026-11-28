@@ -1,0 +1,8 @@
+node_modules/
+data/quizzes.json
+public/uploads/
+*.log
+.env
+ngrok.zip
+ngrok-out.txt
+test-deps.js

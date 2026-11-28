@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - QuizMaster</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --blue:#1a73e8;--blue-d:#0d47a1;--blue-l:#e8f0fe;
+      --green:#1e8c45;--red:#d32f2f;--orange:#f57c00;
+      --border:#dadce0;--bg:#f0f4f9;--white:#fff;
+      --text:#202124;--muted:#5f6368;--shadow:0 2px 8px rgba(0,0,0,.1);
+    }
+    body{font-family:'Segoe UI',Roboto,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+    /* ── HEADER ── */
+    .hdr{background:var(--blue);color:#fff;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(26,115,232,.4)}
+    .hdr-logo{font-weight:800;font-size:17px;text-decoration:none;color:#fff}
+    .hdr-mid{display:flex;align-items:center;gap:10px}
+    .hdr-title{font-weight:600;font-size:14px;opacity:.9;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .hbadge{padding:4px 12px;border-radius:16px;font-size:12px;font-weight:700;background:rgba(255,255,255,.2)}
+    .hbadge-live{background:rgba(30,140,69,.8)}
+    .hbadge-ended{background:rgba(211,47,47,.7)}
+    .hdr-right{display:flex;align-items:center;gap:8px}
+    .btn{display:inline-flex;align-items:center;gap:5px;padding:9px 18px;border-radius:9px;font-weight:700;font-size:14px;border:none;cursor:pointer;transition:all .15s}
+    .btn-white{background:#fff;color:var(--blue)}.btn-white:hover{background:#e8f0fe}
+    .btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#157038}
+    .btn-red{background:var(--red);color:#fff}.btn-red:hover{background:#b71c1c}
+    .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue-d)}
+    .btn-ghost{background:var(--bg);color:var(--text);border:1.5px solid var(--border)}.btn-ghost:hover{background:var(--border)}
+    .btn-sm{padding:7px 14px;font-size:13px}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .hidden{display:none!important}
+
+    /* ── LAYOUT ── */
+    .layout{display:grid;grid-template-columns:440px 1fr;gap:18px;padding:18px;max-width:1300px;margin:0 auto}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+    /* ── PANEL ── */
+    .panel{background:var(--white);border-radius:14px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:16px}
+    .panel-title{font-size:15px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+
+    /* ── TABS ── */
+    .tabs{display:flex;gap:3px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:16px}
+    .tab{flex:1;padding:9px 6px;border:none;border-radius:8px;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);transition:all .15s}
+    .tab.active{background:var(--white);color:var(--blue);box-shadow:var(--shadow)}
+
+    /* ── CROPPER SECTION ── */
+    .crop-container{position:relative;border-radius:10px;overflow:hidden;border:2px solid var(--border);background:#1a1a2e;user-select:none}
+    .crop-img{width:100%;display:block;cursor:crosshair}
+    .crop-line{position:absolute;left:0;right:0;height:4px;background:#facc15;cursor:ns-resize;z-index:10;box-shadow:0 0 8px rgba(250,204,21,.8)}
+    .crop-line::before{content:'';position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:80px;height:28px;background:#facc15;border-radius:14px}
+    .crop-line::after{content:'◀ Drag ▶';position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#333;white-space:nowrap}
+    .crop-label{position:absolute;left:8px;top:6px;background:rgba(26,115,232,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px}
+    .crop-label-opts{position:absolute;left:8px;background:rgba(30,140,69,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px}
+
+    .crop-hint{background:#fffde7;border:1.5px solid #fbc02d;border-radius:10px;padding:12px 14px;font-size:13px;color:#5d4037;margin-bottom:14px;line-height:1.5}
+    .crop-hint strong{font-size:14px}
+
+    .crop-preview-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+    .crop-prev{border-radius:8px;overflow:hidden;border:1.5px solid var(--border)}
+    .crop-prev-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--border)}
+    .crop-prev-img{width:100%;max-height:120px;object-fit:contain;background:#1a1a2e;display:block}
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone{border:2.5px dashed var(--border);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
+    .upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-l)}
+    .upload-zone-icon{font-size:44px;margin-bottom:10px}
+    .upload-zone p{font-weight:600;color:var(--text);margin-bottom:4px}
+    .upload-zone small{color:var(--muted);font-size:12px}
+
+    /* ── FORM ── */
+    .fg{margin-bottom:14px}
+    .fg label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px}
+    .fg input,.fg textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:14px;font-family:inherit;outline:none;transition:border .18s;resize:vertical}
+    .fg input:focus,.fg textarea:focus{border-color:var(--blue)}
+
+    /* ── OPTIONS ── */
+    .opts-g{display:flex;flex-direction:column;gap:7px}
+    .or{display:flex;align-items:center;gap:8px}
+    .ol{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+    .ol-a{background:#dbeafe;color:#1d4ed8}.ol-b{background:#d1fae5;color:#065f46}
+    .ol-c{background:#fef3c7;color:#92400e}.ol-d{background:#fce7f3;color:#9d174d}
+    .or input{flex:1;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none}
+    .or input:focus{border-color:var(--blue)}
+
+    /* ── CORRECT ── */
+    .corr-row{display:flex;gap:7px;flex-wrap:wrap}
+    .corr-btn{padding:7px 16px;border-radius:8px;border:2px solid var(--border);background:var(--white);font-weight:700;cursor:pointer;font-size:13px;transition:all .15s}
+    .corr-btn.sel{background:var(--green);color:#fff;border-color:var(--green)}
+
+    /* ── SHARE ── */
+    .share-panel{background:linear-gradient(135deg,var(--blue),#7c3aed);color:#fff;border-radius:14px;padding:18px;margin-bottom:16px}
+    .share-panel h3{color:#fff;margin-bottom:10px;font-size:15px}
+    .share-box{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);padding:9px 12px;border-radius:9px;margin-bottom:8px}
+    .share-box span{flex:1;font-size:13px;word-break:break-all}
+    .share-box button{background:#fff;color:var(--blue);border:none;padding:5px 12px;border-radius:7px;font-weight:700;cursor:pointer;font-size:12px}
+
+    /* ── Q LIST ── */
+    .q-list{display:flex;flex-direction:column;gap:9px;max-height:500px;overflow-y:auto}
+    .empty-st{text-align:center;padding:36px;color:var(--muted)}
+    .q-item{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid var(--border);border-radius:11px;background:var(--bg);cursor:default}
+    .q-item:hover{border-color:var(--blue);background:var(--blue-l)}
+    .q-badge{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+    .q-info{flex:1;min-width:0}
+    .q-imgs{display:flex;gap:6px;margin-bottom:5px}
+    .q-thumb{height:48px;width:auto;border-radius:5px;border:1px solid var(--border);object-fit:cover;max-width:100px}
+    .q-txt{font-size:12px;color:var(--text);margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .q-opts-mini{display:flex;flex-wrap:wrap;gap:4px}
+    .q-opt-mini{font-size:11px;padding:2px 8px;background:var(--white);border:1px solid var(--border);border-radius:12px;color:var(--muted)}
+    .q-opt-mini.cor{background:#d1fae5;border-color:var(--green);color:#155724;font-weight:700}
+    .del-btn{background:none;border:none;cursor:pointer;font-size:16px;padding:4px;border-radius:6px;opacity:.5;flex-shrink:0}
+    .del-btn:hover{opacity:1;background:#fee2e2}
+
+    /* ── BULK ── */
+    .bulk-hint{background:#fffde7;border:1.5px solid #fbc02d;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13px;color:#78350f;line-height:1.6}
+    .bulk-hint code{background:#fef3c7;padding:1px 6px;border-radius:4px;font-family:monospace;font-size:12px}
+    #bulkText{min-height:260px;font-family:monospace;font-size:13px;line-height:1.6}
+    .bulk-prev{background:var(--bg);border-radius:9px;padding:12px;font-size:13px;color:var(--muted);margin-top:10px;display:none}
+
+    /* ── MODAL ── */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-box{background:var(--white);border-radius:18px;padding:36px;max-width:440px;width:100%;text-align:center}
+    .modal-box h2{font-size:21px;font-weight:700;margin:12px 0 20px}
+    .modal-box input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:16px;outline:none;text-align:center;text-transform:uppercase;letter-spacing:2px}
+    .modal-box input:focus{border-color:var(--blue)}
+
+    /* ── TOAST ── */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#333;color:#fff;padding:10px 22px;border-radius:24px;font-size:14px;font-weight:600;opacity:0;transition:all .25s;z-index:9999;pointer-events:none;white-space:nowrap}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <a href="/" class="hdr-logo">⚡ QuizMaster</a>
+  <div class="hdr-mid">
+    <span class="hdr-title" id="hdrTitle">Loading...</span>
+    <span class="hbadge" id="hdrBadge">Draft</span>
+    <span style="color:rgba(255,255,255,.7);font-size:13px">ID: <strong id="hdrId" style="letter-spacing:1px"></strong></span>
+  </div>
+  <div class="hdr-right">
+    <button class="btn btn-white btn-sm" id="startBtn" onclick="control('start')">▶ Start</button>
+    <button class="btn btn-red btn-sm hidden" id="endBtn" onclick="control('end')">⏹ End</button>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT -->
+  <div>
+    <div class="panel">
+      <div class="panel-title">
+        ➕ Question Add Karo
+        <span style="background:var(--blue-l);color:var(--blue);padding:3px 12px;border-radius:16px;font-size:13px;font-weight:700" id="qCount">0</span>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="crop">📸 Screenshot (Auto-Crop)</button>
+        <button class="tab" data-tab="manual">✍️ Manual</button>
+        <button class="tab" data-tab="bulk">📋 Bulk</button>
+      </div>
+
+      <!-- ══ CROP TAB ══ -->
+      <div id="cropTab">
+        <div class="crop-hint">
+          <strong>📸 Screenshot Upload Karo</strong><br>
+          1. Screenshot select karo<br>
+          2. Peeli line ko drag karo — Question aur Options alag ho jayenge<br>
+          3. "Add Question" dabao — done! ✅
+        </div>
+
+        <!-- Upload Zone -->
+        <div class="upload-zone" id="cropUploadZone">
+          <div class="upload-zone-icon">📷</div>
+          <p>Screenshot yahan drag karo ya click karo</p>
+          <small>JPG, PNG, WEBP · Max 20MB</small>
+          <input type="file" id="cropFileInput" accept="image/*" hidden>
+        </div>
+
+        <!-- Cropper (shown after upload) -->
+        <div id="cropperArea" style="display:none;margin-top:14px">
+          <div class="crop-container" id="cropContainer">
+            <span class="crop-label">📋 Question Area</span>
+            <img id="cropImg" class="crop-img" src="" alt="" draggable="false">
+            <div class="crop-line" id="cropLine"></div>
+            <span class="crop-label-opts" id="cropLabelOpts" style="bottom:0">🔡 Options Area</span>
+          </div>
+
+          <!-- Previews -->
+          <div class="crop-preview-row">
+            <div class="crop-prev">
+              <div class="crop-prev-label">📋 Question Part</div>
+              <canvas id="canvasQ" style="width:100%;max-height:120px;object-fit:contain;display:block;background:#1a1a2e"></canvas>
+            </div>
+            <div class="crop-prev">
+              <div class="crop-prev-label">🔡 Options Part</div>
+              <canvas id="canvasO" style="width:100%;max-height:120px;object-fit:contain;display:block;background:#1a1a2e"></canvas>
+            </div>
+          </div>
+
+          <div class="fg" style="margin-top:4px">
+            <label>Optional: Question Text (agar image unclear ho)</label>
+            <input id="cropQText" type="text" placeholder="Ya khali chhod do — image hi dikhegi">
+          </div>
+
+          <div class="fg">
+            <label>Options Text (optional — image se bhi chal jayega)</label>
+            <div class="opts-g">
+              <div class="or"><div class="ol ol-a">A</div><input id="crA" placeholder="Option A (optional)"></div>
+              <div class="or"><div class="ol ol-b">B</div><input id="crB" placeholder="Option B (optional)"></div>
+              <div class="or"><div class="ol ol-c">C</div><input id="crC" placeholder="Option C (optional)"></div>
+              <div class="or"><div class="ol ol-d">D</div><input id="crD" placeholder="Option D (optional)"></div>
+            </div>
+          </div>
+
+          <div class="fg">
+            <label>Sahi Jawab (Optional)</label>
+            <div class="corr-row">
+              <button class="corr-btn" data-g="cr" data-v="A">A</button>
+              <button class="corr-btn" data-g="cr" data-v="B">B</button>
+              <button class="corr-btn" data-g="cr" data-v="C">C</button>
+              <button class="corr-btn" data-g="cr" data-v="D">D</button>
+              <button class="corr-btn" data-g="cr" data-v="">None</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" style="flex:.5" onclick="resetCropper()">↺ Reset</button>
+            <button class="btn btn-primary" style="flex:1;justify-content:center;padding:12px" onclick="addCroppedQuestion()">➕ Add Question</button>
+          </div>
+        </div>
+
+        <!-- Full image (no crop needed) option -->
+        <div id="fullImgOpt" style="display:none;margin-top:12px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:10px 14px;background:var(--bg);border-radius:9px;border:1.5px solid var(--border)">
+            <input type="checkbox" id="fullImgCheck" style="width:16px;height:16px">
+            Poori image ek saath dikhao (crop mat karo)
+          </label>
+        </div>
+      </div>
+
+      <!-- ══ MANUAL TAB ══ -->
+      <div id="manualTab" class="hidden">
+        <div class="fg">
+          <label>Question Text *</label>
+          <textarea id="manQText" placeholder="Yahan question type karo..." rows="4"></textarea>
+        </div>
+        <div class="fg">
+          <label>Options A B C D</label>
+          <div class="opts-g">
+            <div class="or"><div class="ol ol-a">A</div><input id="manA" placeholder="Option A"></div>
+            <div class="or"><div class="ol ol-b">B</div><input id="manB" placeholder="Option B"></div>
+            <div class="or"><div class="ol ol-c">C</div><input id="manC" placeholder="Option C"></div>
+            <div class="or"><div class="ol ol-d">D</div><input id="manD" placeholder="Option D"></div>
+          </div>
+        </div>
+        <div class="fg">
+          <label>Sahi Jawab (Optional)</label>
+          <div class="corr-row">
+            <button class="corr-btn" data-g="man" data-v="A">A</button>
+            <button class="corr-btn" data-g="man" data-v="B">B</button>
+            <button class="corr-btn" data-g="man" data-v="C">C</button>
+            <button class="corr-btn" data-g="man" data-v="D">D</button>
+            <button class="corr-btn" data-g="man" data-v="">None</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="addManual()">➕ Add Question</button>
+      </div>
+
+      <!-- ══ BULK TAB ══ -->
+      <div id="bulkTab" class="hidden">
+        <div class="bulk-hint">
+          <strong>📋 25 Questions ek saath paste karo:</strong><br>
+          <code>Bharat ki rajdhani kya hai?</code><br>
+          <code>A. Mumbai B. Delhi C. Kolkata D. Chennai</code><br>
+          <code>Ans: B</code><br><br>
+          <code>Water formula kya hai?</code><br>
+          <code>A. CO2 B. H2O C. O2 D. NaCl</code><br>
+          <code>Ans: B</code>
+        </div>
+        <div class="fg">
+          <label>Questions Paste Karo</label>
+          <textarea id="bulkText" placeholder="Yahan paste karo..."></textarea>
+        </div>
+        <div class="bulk-prev" id="bulkPrev"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="previewBulk()">👁️ Preview</button>
+          <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="addBulk()">🚀 Sab Add Karo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div>
+    <!-- Share -->
+    <div class="share-panel">
+      <h3>🔗 Students Ko Share Karo</h3>
+      <div class="share-box"><span id="shareLink"></span><button onclick="copyLink()">Copy</button></div>
+      <div style="font-size:13px;opacity:.8;margin-bottom:10px">5-6 log ek saath attempt kar sakte hain</div>
+      <div style="font-size:14px;font-weight:600">👥 <span id="pJoined">0</span> joined · ✅ <span id="pSubmit">0</span> submitted</div>
+    </div>
+
+    <!-- Control -->
+    <div class="panel" style="padding:14px 18px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:700;font-size:15px">Quiz Control</div>
+          <div style="font-size:13px;color:var(--muted)" id="ctrlHint">Draft — questions add karo phir start karo</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-green btn-sm" id="startBtn2" onclick="control('start')">▶ Start Quiz</button>
+          <button class="btn btn-red btn-sm hidden" id="endBtn2" onclick="control('end')">⏹ End Quiz</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions List -->
+    <div class="panel">
+      <div class="panel-title">
+        📋 Questions List
+        <span id="qTotal" style="font-size:13px;color:var(--muted)">0 total</span>
+      </div>
+      <div class="q-list" id="qList">
+        <div class="empty-st" style="font-size:14px">📝 Abhi koi question nahi.<br>Screenshot upload karo!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal" id="authModal">
+  <div class="modal-box">
+    <div style="font-size:48px;margin-bottom:4px">🔐</div>
+    <h2>Admin Code Daalo</h2>
+    <input type="text" id="authInput" placeholder="ADM-XXXXXXXX" oninput="this.value=this.value.toUpperCase()">
+    <div style="color:var(--red);font-size:13px;margin-top:8px;display:none" id="authErr">Galat code!</div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px;padding:13px" onclick="verifyAdmin()">Login →</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const quizId=location.pathname.split('/')[2];
+let adminCode=localStorage.getItem('ac_'+quizId)||'';
+let quiz=null;
+let pJoined=0, pSubmit=0;
+let corrMap={cr:'',man:''};
+
+// Cropper state
+let origImgEl=null, imgNaturalW=0, imgNaturalH=0;
+let splitPercent=50; // 50% = split at halfway
+let isDragging=false;
+
+const socket=io();
+
+// ── INIT ──
+async function init(){
+  const r=await fetch('/api/quiz/'+quizId);
+  if(!r.ok){alert('Quiz nahi mili!');return;}
+  quiz=await r.json();
+  document.getElementById('hdrTitle').textContent=quiz.title;
+  document.getElementById('hdrId').textContent=quizId;
+  document.getElementById('shareLink').textContent=location.origin+'/quiz/'+quizId;
+  updateStatus(quiz.status);
+  renderQList(quiz.questions);
+  if(!adminCode){document.getElementById('authModal').style.display='flex';}
+  else{document.getElementById('authModal').style.display='none';socket.emit('join-admin',{quizId});}
+}
+
+function verifyAdmin(){
+  adminCode=document.getElementById('authInput').value.trim();
+  localStorage.setItem('ac_'+quizId,adminCode);
+  document.getElementById('authModal').style.display='none';
+  socket.emit('join-admin',{quizId});
+}
+
+function updateStatus(s){
+  const b=document.getElementById('hdrBadge');
+  b.className='hbadge'+(s==='live'?' hbadge-live':s==='ended'?' hbadge-ended':'');
+  b.textContent=s==='draft'?'Draft':s==='live'?'🟢 Live':'⛔ Ended';
+  document.getElementById('ctrlHint').textContent=s==='draft'?'Draft — questions add karo phir start karo':s==='live'?'🟢 Quiz live hai!':'⛔ Quiz end ho gayi';
+  ['startBtn','startBtn2'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('hidden',s!=='draft')});
+  ['endBtn','endBtn2'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('hidden',s!=='live')});
+}
+
+function renderQList(qs){
+  document.getElementById('qCount').textContent=qs.length;
+  document.getElementById('qTotal').textContent=qs.length+' total';
+  if(!qs.length){document.getElementById('qList').innerHTML='<div class="empty-st" style="font-size:14px">📝 Abhi koi question nahi.<br>Screenshot upload karo!</div>';return;}
+  const L=['A','B','C','D'];
+  document.getElementById('qList').innerHTML=qs.map(q=>`
+    <div class="q-item">
+      <div class="q-badge">Q${q.id}</div>
+      <div class="q-info">
+        <div class="q-imgs">
+          ${q.qImage?`<img src="${q.qImage}" class="q-thumb" title="Question">`:''}
+          ${q.optsImage?`<img src="${q.optsImage}" class="q-thumb" title="Options">`:''}
+          ${q.image&&!q.qImage?`<img src="${q.image}" class="q-thumb">`:''}
+        </div>
+        ${q.text?`<div class="q-txt">${q.text}</div>`:''}
+        <div class="q-opts-mini">${q.options.map((o,i)=>`<span class="q-opt-mini ${q.correctAnswer===L[i]?'cor':''}">${L[i]}: ${o}</span>`).join('')}</div>
+      </div>
+      <button class="del-btn" onclick="delQ(${q.id})">🗑️</button>
+    </div>`).join('');
+}
+
+// ── TABS ──
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    ['cropTab','manualTab','bulkTab'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab+'Tab').classList.remove('hidden');
+  });
+});
+
+// ── CORRECT BUTTONS ──
+document.querySelectorAll('.corr-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const g=b.dataset.g;
+    document.querySelectorAll(`.corr-btn[data-g="${g}"]`).forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');
+    corrMap[g]=b.dataset.v;
+  });
+});
+
+// ══ CROPPER ══════════════════════════════════════════════
+const uz=document.getElementById('cropUploadZone');
+const fi=document.getElementById('cropFileInput');
+uz.addEventListener('click',()=>fi.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'),'');
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');if(e.dataTransfer.files[0])loadImage(e.dataTransfer.files[0])});
+fi.addEventListener('change',e=>{if(e.target.files[0])loadImage(e.target.files[0])});
+
+function loadImage(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=document.getElementById('cropImg');
+    img.src=e.target.result;
+    img.onload=()=>{
+      origImgEl=img;
+      imgNaturalW=img.naturalWidth;
+      imgNaturalH=img.naturalHeight;
+      splitPercent=55; // default: 55% from top = question, 45% = options
+      document.getElementById('cropUploadZone').style.display='none';
+      document.getElementById('cropperArea').style.display='block';
+      document.getElementById('fullImgOpt').style.display='block';
+      positionCropLine();
+      updateCropPreviews();
+    };
+  };
+  reader.readAsDataURL(file);
+}
+
+function positionCropLine(){
+  const cont=document.getElementById('cropContainer');
+  const line=document.getElementById('cropLine');
+  const imgEl=document.getElementById('cropImg');
+  const imgH=imgEl.offsetHeight||300;
+  const y=Math.round(imgH*(splitPercent/100));
+  line.style.top=(y-2)+'px';
+
+  // Update label position
+  const lblOpts=document.getElementById('cropLabelOpts');
+  lblOpts.style.bottom='auto';
+  lblOpts.style.top=(y+8)+'px';
+}
+
+// Drag the crop line
+const cropLine=document.getElementById('cropLine');
+cropLine.addEventListener('mousedown',startDrag);
+cropLine.addEventListener('touchstart',startDragT,{passive:false});
+
+function startDrag(e){e.preventDefault();isDragging=true;}
+function startDragT(e){e.preventDefault();isDragging=true;}
+
+document.addEventListener('mousemove',doDrag);
+document.addEventListener('touchmove',doDragT,{passive:false});
+document.addEventListener('mouseup',()=>{if(isDragging){isDragging=false;updateCropPreviews();}});
+document.addEventListener('touchend',()=>{if(isDragging){isDragging=false;updateCropPreviews();}});
+
+function doDrag(e){
+  if(!isDragging) return;
+  const cont=document.getElementById('cropContainer');
+  const rect=cont.getBoundingClientRect();
+  const imgH=document.getElementById('cropImg').offsetHeight;
+  let y=e.clientY-rect.top;
+  y=Math.max(imgH*0.1,Math.min(imgH*0.9,y));
+  splitPercent=(y/imgH)*100;
+  positionCropLine();
+}
+function doDragT(e){if(isDragging&&e.touches[0]) doDrag(e.touches[0]);}
+
+function updateCropPreviews(){
+  if(!origImgEl||!origImgEl.complete) return;
+  const pct=splitPercent/100;
+  const splitY=Math.round(imgNaturalH*pct);
+
+  // Question canvas
+  const cQ=document.getElementById('canvasQ');
+  cQ.width=imgNaturalW; cQ.height=splitY;
+  const ctxQ=cQ.getContext('2d');
+  ctxQ.drawImage(origImgEl,0,0,imgNaturalW,splitY,0,0,imgNaturalW,splitY);
+
+  // Options canvas
+  const cO=document.getElementById('canvasO');
+  cO.width=imgNaturalW; cO.height=imgNaturalH-splitY;
+  const ctxO=cO.getContext('2d');
+  ctxO.drawImage(origImgEl,0,splitY,imgNaturalW,imgNaturalH-splitY,0,0,imgNaturalW,imgNaturalH-splitY);
+}
+
+function resetCropper(){
+  document.getElementById('cropperArea').style.display='none';
+  document.getElementById('fullImgOpt').style.display='none';
+  document.getElementById('cropUploadZone').style.display='block';
+  document.getElementById('cropImg').src='';
+  document.getElementById('cropQText').value='';
+  ['crA','crB','crC','crD'].forEach(id=>document.getElementById(id).value='');
+  document.querySelectorAll('.corr-btn[data-g="cr"]').forEach(b=>b.classList.remove('sel'));
+  corrMap.cr='';
+  fi.value='';
+}
+
+async function addCroppedQuestion(){
+  const useFullImg=document.getElementById('fullImgCheck').checked;
+  const text=document.getElementById('cropQText').value.trim();
+  const opts=['crA','crB','crC','crD'].map(id=>document.getElementById(id).value.trim()).filter(Boolean);
+
+  let qImgData='', optsImgData='', fullImgData='';
+
+  if(useFullImg){
+    // Full image
+    fullImgData=document.getElementById('cropImg').src;
+  } else {
+    // Cropped
+    const cQ=document.getElementById('canvasQ');
+    const cO=document.getElementById('canvasO');
+    if(!cQ.width){toast('Pehle image upload karo!','err');return;}
+    qImgData=cQ.toDataURL('image/jpeg',0.85);
+    optsImgData=cO.toDataURL('image/jpeg',0.85);
+  }
+
+  // Send to server as base64
+  const r=await fetch('/api/quiz/'+quizId+'/question-b64',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      adminCode,
+      questionText:text,
+      options:opts,
+      correctAnswer:corrMap.cr,
+      qImage:qImgData,
+      optsImage:optsImgData,
+      image:fullImgData
+    })
+  });
+  const d=await r.json();
+  if(d.success){toast('✅ Question add ho gaya!');resetCropper();reloadQ();}
+  else toast('Error: '+(d.error||'Failed'),'err');
+}
+
+// ── MANUAL ──
+async function addManual(){
+  const text=document.getElementById('manQText').value.trim();
+  const opts=['manA','manB','manC','manD'].map(id=>document.getElementById(id).value.trim()).filter(Boolean);
+  if(!text){toast('Question text zaroori hai!','err');return;}
+  const r=await fetch('/api/quiz/'+quizId+'/question',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({adminCode,questionText:text,options:opts,correctAnswer:corrMap.man})});
+  const d=await r.json();
+  if(d.success){toast('✅ Question add ho gaya!');clearManual();reloadQ();}
+  else toast('Error: '+d.error,'err');
+}
+function clearManual(){
+  corrMap.man='';
+  document.getElementById('manQText').value='';
+  ['manA','manB','manC','manD'].forEach(id=>document.getElementById(id).value='');
+  document.querySelectorAll('.corr-btn[data-g="man"]').forEach(b=>b.classList.remove('sel'));
+}
+
+// ── BULK ──
+function parseBulk(raw){
+  return raw.trim().split(/\n\s*\n+/).map(block=>{
+    const lines=block.trim().split('\n').map(l=>l.trim()).filter(Boolean);
+    if(!lines.length) return null;
+    const qText=lines[0]; let opts=[],ans='';
+    for(let i=1;i<lines.length;i++){
+      const line=lines[i];
+      if(/^ans\s*:/i.test(line)){ans=line.replace(/^ans\s*:\s*/i,'').trim().toUpperCase().charAt(0);continue;}
+      const ms=line.match(/([A-D])[.)]\s*([^A-Da-d.)(]+)/g);
+      if(ms) ms.forEach(m=>opts.push(m.replace(/^[A-D][.)]\s*/,'').trim()));
+      else if(line.match(/^[A-D][.)]/)) opts.push(line.replace(/^[A-D][.)]\s*/,'').trim());
+    }
+    return qText?{text:qText,options:opts,correctAnswer:ans}:null;
+  }).filter(Boolean);
+}
+function previewBulk(){
+  const qs=parseBulk(document.getElementById('bulkText').value);
+  const p=document.getElementById('bulkPrev');
+  p.style.display='block';
+  p.innerHTML=qs.length?`<strong>✅ ${qs.length} questions:</strong><br><br>`+qs.map((q,i)=>`<b>Q${i+1}:</b> ${q.text} <em>(${q.options.length} opts${q.correctAnswer?' · Ans:'+q.correctAnswer:''})</em>`).join('<br>'):'⚠️ Koi question detect nahi hua!';
+}
+async function addBulk(){
+  const qs=parseBulk(document.getElementById('bulkText').value);
+  if(!qs.length){toast('Koi question nahi mila!','err');return;}
+  if(!confirm(`${qs.length} questions add karein?`)) return;
+  let added=0;
+  for(const q of qs){
+    const r=await fetch('/api/quiz/'+quizId+'/question',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminCode,questionText:q.text,options:q.options,correctAnswer:q.correctAnswer||''})});
+    if((await r.json()).success) added++;
+  }
+  toast(`✅ ${added}/${qs.length} questions add ho gaye!`);
+  document.getElementById('bulkText').value='';
+  document.getElementById('bulkPrev').style.display='none';
+  reloadQ();
+}
+
+async function reloadQ(){const r=await fetch('/api/quiz/'+quizId);if(r.ok){quiz=await r.json();renderQList(quiz.questions);}}
+
+async function delQ(id){
+  if(!confirm('Delete karna chahte ho?')) return;
+  const r=await fetch('/api/quiz/'+quizId+'/question/'+id,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminCode})});
+  if((await r.json()).success){toast('🗑️ Deleted');reloadQ();}
+}
+
+async function control(action){
+  if(action==='start'&&(!quiz||!quiz.questions.length)){toast('Pehle questions add karo!','err');return;}
+  if(action==='end'&&!confirm('Quiz end karna chahte ho?')) return;
+  const r=await fetch('/api/quiz/'+quizId+'/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminCode,action})});
+  const d=await r.json();
+  if(d.success){updateStatus(d.status);toast(action==='start'?'🟢 Quiz Live!':'⛔ Quiz Ended!');}
+  else toast('Error: '+d.error,'err');
+}
+
+function copyLink(){navigator.clipboard.writeText(location.origin+'/quiz/'+quizId);toast('🔗 Link copy ho gaya!');}
+
+socket.on('participant-joined',d=>{pJoined++;document.getElementById('pJoined').textContent=pJoined;toast('👤 '+d.name+' join kiya!');});
+socket.on('participant-submitted',d=>{pSubmit++;document.getElementById('pSubmit').textContent=pSubmit;toast('✅ '+d.name+' ne submit kiya!');});
+
+function toast(msg,type='ok'){
+  let t=document.querySelector('.toast')||document.createElement('div');
+  t.className='toast';t.style.background=type==='err'?'#c62828':'#333';
+  t.textContent=msg;document.body.appendChild(t);
+  setTimeout(()=>t.classList.add('show'),10);
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>{if(t.parentElement)t.remove()},300)},3000);
+}
+
+// Recalculate crop line on window resize
+window.addEventListener('resize',()=>{if(origImgEl){positionCropLine();}});
+
+init();
+</script>
+</body>
+</html>
