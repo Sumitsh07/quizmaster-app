@@ -134,6 +134,48 @@ app.post('/api/quiz/:quizId/question', (req, res) => {
   res.json({ success: true, question });
 });
 
+// ─── Add Bulk Questions ───────────────────────────────────────────────────
+app.post('/api/quiz/:quizId/questions/bulk', (req, res) => {
+  const { quizId } = req.params;
+  const { adminCode, questions } = req.body;
+
+  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
+  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  if (!Array.isArray(questions)) return res.status(400).json({ error: 'Questions array required' });
+
+  const now = new Date().toISOString();
+  let startId = quizzes[quizId].questions.length;
+
+  for (const q of questions) {
+    startId++;
+    quizzes[quizId].questions.push({
+      id: startId,
+      text: q.text || '',
+      options: Array.isArray(q.options) ? q.options : [],
+      correctAnswer: q.correctAnswer || null,
+      addedAt: now
+    });
+  }
+
+  saveData(quizzes);
+  io.to(quizId).emit('quiz-updated', quizzes[quizId].questions);
+  res.json({ success: true, count: questions.length, total: quizzes[quizId].questions.length });
+});
+
+// ─── Clear All Questions ───────────────────────────────────────────────────
+app.delete('/api/quiz/:quizId/questions/all', (req, res) => {
+  const { quizId } = req.params;
+  const { adminCode } = req.body;
+
+  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
+  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+
+  quizzes[quizId].questions = [];
+  saveData(quizzes);
+  io.to(quizId).emit('quiz-updated', []);
+  res.json({ success: true });
+});
+
 // ─── Delete Question ───────────────────────────────────────────────────────
 app.delete('/api/quiz/:quizId/question/:qNum', (req, res) => {
   const { quizId, qNum } = req.params;

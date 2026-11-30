@@ -274,17 +274,23 @@
       <!-- ══ BULK TAB ══ -->
       <div id="bulkTab" class="hidden">
         <div class="bulk-hint">
-          <strong>📋 25 Questions ek saath paste karo:</strong><br>
-          <code>Bharat ki rajdhani kya hai?</code><br>
+          <strong>📋 Bulk Questions Paste Karein:</strong><br>
+          Aap kisi bhi aam format mein paste kar sakte hain:<br><br>
+          <b>Format 1 (Ek line mein options):</b><br>
+          <code>1. Bharat ki rajdhani kya hai?</code><br>
           <code>A. Mumbai B. Delhi C. Kolkata D. Chennai</code><br>
           <code>Ans: B</code><br><br>
-          <code>Water formula kya hai?</code><br>
-          <code>A. CO2 B. H2O C. O2 D. NaCl</code><br>
+          <b>Format 2 (Alag-alag lines mein options):</b><br>
+          <code>Water ka formula kya hai?</code><br>
+          <code>A) CO2</code><br>
+          <code>B) H2O</code><br>
+          <code>C) O2</code><br>
+          <code>D) NaCl</code><br>
           <code>Ans: B</code>
         </div>
         <div class="fg">
           <label>Questions Paste Karo</label>
-          <textarea id="bulkText" placeholder="Yahan paste karo..."></textarea>
+          <textarea id="bulkText" placeholder="Yahan questions paste karo..." rows="12"></textarea>
         </div>
         <div class="bulk-prev" id="bulkPrev"></div>
         <div style="display:flex;gap:8px;margin-top:10px">
@@ -322,8 +328,11 @@
     <!-- Questions List -->
     <div class="panel">
       <div class="panel-title">
-        📋 Questions List
-        <span id="qTotal" style="font-size:13px;color:var(--muted)">0 total</span>
+        <span>📋 Questions List</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="qTotal" style="font-size:13px;color:var(--muted)">0 total</span>
+          <button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:#ffcdd2;padding:4px 10px;font-size:12px" onclick="clearAllQ()" title="Saare questions delete karo">🗑️ Clear All</button>
+        </div>
       </div>
       <div class="q-list" id="qList">
         <div class="empty-st" style="font-size:14px">📝 Abhi koi question nahi.<br>Screenshot upload karo!</div>
@@ -586,39 +595,126 @@ function clearManual(){
 
 // ── BULK ──
 function parseBulk(raw){
-  return raw.trim().split(/\n\s*\n+/).map(block=>{
-    const lines=block.trim().split('\n').map(l=>l.trim()).filter(Boolean);
-    if(!lines.length) return null;
-    const qText=lines[0]; let opts=[],ans='';
-    for(let i=1;i<lines.length;i++){
-      const line=lines[i];
-      if(/^ans\s*:/i.test(line)){ans=line.replace(/^ans\s*:\s*/i,'').trim().toUpperCase().charAt(0);continue;}
-      const ms=line.match(/([A-D])[.)]\s*([^A-Da-d.)(]+)/g);
-      if(ms) ms.forEach(m=>opts.push(m.replace(/^[A-D][.)]\s*/,'').trim()));
-      else if(line.match(/^[A-D][.)]/)) opts.push(line.replace(/^[A-D][.)]\s*/,'').trim());
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  const questions = [];
+  let currentQ = null;
+
+  const optRegex = /(?:^|\s+)(?:\(?([A-Da-d])[\).])\s*([^\s].*?)(?=(?:\s+(?:\(?[A-Da-d][\).]))|$)/g;
+  const ansRegex = /^(?:ans(?:wer)?|उत्तर|sahi\s*jawab|key|correct)\s*[:\-\.]?\s*([A-Da-d])/i;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Check if line is an answer key like 'Ans: B' or 'Answer: C'
+    const ansMatch = line.match(ansRegex);
+    if (ansMatch) {
+      if (currentQ) currentQ.correctAnswer = ansMatch[1].toUpperCase();
+      continue;
     }
-    return qText?{text:qText,options:opts,correctAnswer:ans}:null;
-  }).filter(Boolean);
+
+    // Check if line has options (e.g. 'A. 25 B. 27 C. 29 D. 31' or individual 'A. 25')
+    const optMatches = [...line.matchAll(optRegex)];
+    if (optMatches.length > 0) {
+      if (!currentQ) {
+        currentQ = { text: 'Question', options: [], correctAnswer: '' };
+        questions.push(currentQ);
+      }
+      for (const m of optMatches) {
+        const letter = m[1].toUpperCase();
+        const text = m[2].trim();
+        const idx = letter.charCodeAt(0) - 65;
+        if (idx >= 0 && idx < 10) currentQ.options[idx] = text;
+        else currentQ.options.push(text);
+      }
+      continue;
+    }
+
+    // Otherwise, this line is question text
+    if (currentQ && currentQ.options.length > 0) {
+      currentQ = { text: line, options: [], correctAnswer: '' };
+      questions.push(currentQ);
+    } else if (currentQ && currentQ.options.length === 0) {
+      if (!currentQ.text.includes('?') && (currentQ.text.toLowerCase().includes('question') || currentQ.text.length < 15)) {
+        currentQ.text = line;
+      } else {
+        currentQ.text += ' ' + line;
+      }
+    } else {
+      currentQ = { text: line, options: [], correctAnswer: '' };
+      questions.push(currentQ);
+    }
+  }
+
+  return questions.map(q => {
+    q.options = q.options.filter(o => o !== undefined && o !== null && o.trim() !== '');
+    q.text = q.text.replace(/^(?:Q\.?\s*\d+|\d+)[\.\)\-\:]\s*/i, '').trim();
+    return q;
+  }).filter(q => q.text && (q.options.length > 0 || q.text.length > 3));
 }
+
 function previewBulk(){
   const qs=parseBulk(document.getElementById('bulkText').value);
   const p=document.getElementById('bulkPrev');
   p.style.display='block';
-  p.innerHTML=qs.length?`<strong>✅ ${qs.length} questions:</strong><br><br>`+qs.map((q,i)=>`<b>Q${i+1}:</b> ${q.text} <em>(${q.options.length} opts${q.correctAnswer?' · Ans:'+q.correctAnswer:''})</em>`).join('<br>'):'⚠️ Koi question detect nahi hua!';
+  if(!qs.length){
+    p.innerHTML='⚠️ Koi question detect nahi hua! Upar diye example format ko check karein.';
+    return;
+  }
+  const L=['A','B','C','D','E'];
+  p.innerHTML=`<strong>✅ ${qs.length} questions detect hue:</strong><br><br>`+qs.map((q,i)=>`
+    <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e0e0e0">
+      <b>Q${i+1}:</b> ${q.text}<br>
+      <span style="color:#1a73e8">${q.options.map((o,idx)=>`(${L[idx]}) ${o}`).join('  |  ')}</span>
+      ${q.correctAnswer?`<br><b style="color:#1e8c45">✓ Sahi Jawab: ${q.correctAnswer}</b>`:''}
+    </div>
+  `).join('');
 }
+
 async function addBulk(){
   const qs=parseBulk(document.getElementById('bulkText').value);
-  if(!qs.length){toast('Koi question nahi mila!','err');return;}
+  if(!qs.length){toast('Koi question nahi mila! Format check karein.','err');return;}
   if(!confirm(`${qs.length} questions add karein?`)) return;
-  let added=0;
-  for(const q of qs){
-    const r=await fetch('/api/quiz/'+quizId+'/question',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminCode,questionText:q.text,options:q.options,correctAnswer:q.correctAnswer||''})});
-    if((await r.json()).success) added++;
+
+  const btn=event.target;
+  btn.disabled=true;
+  btn.textContent='Adding...';
+
+  try {
+    const r=await fetch('/api/quiz/'+quizId+'/questions/bulk',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({adminCode,questions:qs})
+    });
+    const d=await r.json();
+    if(d.success){
+      toast(`✅ ${d.count} questions add ho gaye!`);
+      document.getElementById('bulkText').value='';
+      document.getElementById('bulkPrev').style.display='none';
+      reloadQ();
+    } else {
+      toast('Error: '+(d.error||'Failed'),'err');
+    }
+  } catch(e){
+    toast('Server error','err');
   }
-  toast(`✅ ${added}/${qs.length} questions add ho gaye!`);
-  document.getElementById('bulkText').value='';
-  document.getElementById('bulkPrev').style.display='none';
-  reloadQ();
+  btn.disabled=false;
+  btn.textContent='🚀 Sab Add Karo';
+}
+
+async function clearAllQ(){
+  if(!confirm('⚠️ Kya aap is quiz ke SAARE questions delete karna chahte hain?')) return;
+  const r=await fetch('/api/quiz/'+quizId+'/questions/all',{
+    method:'DELETE',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({adminCode})
+  });
+  const d=await r.json();
+  if(d.success){
+    toast('🗑️ Saare questions delete ho gaye');
+    reloadQ();
+  } else {
+    toast('Error: '+(d.error||'Failed'),'err');
+  }
 }
 
 async function reloadQ(){const r=await fetch('/api/quiz/'+quizId);if(r.ok){quiz=await r.json();renderQList(quiz.questions);}}
