@@ -608,7 +608,9 @@ function parseBulk(raw){
   const ansRegex = /^(?:ans(?:wer)?|उत्तर|sahi\s*jawab|key|correct)\s*[:\-\.]?\s*([A-Da-d])/i;
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    // Strip markdown formatting like backticks, bold/italics
+    const line = lines[i].replace(/[`*_]/g, '').trim();
+    if (!line) continue;
 
     // Check if line is an answer key like 'Ans: B' or 'Answer: C'
     const ansMatch = line.match(ansRegex);
@@ -626,7 +628,7 @@ function parseBulk(raw){
       }
       for (const m of optMatches) {
         const letter = m[1].toUpperCase();
-        const text = m[2].trim();
+        const text = m[2].replace(/[`*_]/g, '').trim();
         const idx = letter.charCodeAt(0) - 65;
         if (idx >= 0 && idx < 10) currentQ.options[idx] = text;
         else currentQ.options.push(text);
