@@ -680,9 +680,8 @@ async function addBulk(){
   if(!qs.length){toast('Koi question nahi mila! Format check karein.','err');return;}
   if(!confirm(`${qs.length} questions add karein?`)) return;
 
-  const btn=event.target;
-  btn.disabled=true;
-  btn.textContent='Adding...';
+  const btn=document.querySelector('#bulkTab .btn-primary');
+  if(btn){btn.disabled=true;btn.textContent='Adding...';}
 
   try {
     const r=await fetch('/api/quiz/'+quizId+'/questions/bulk',{
@@ -700,10 +699,9 @@ async function addBulk(){
       toast('Error: '+(d.error||'Failed'),'err');
     }
   } catch(e){
-    toast('Server error','err');
+    toast('Server error: '+e.message,'err');
   }
-  btn.disabled=false;
-  btn.textContent='🚀 Sab Add Karo';
+  if(btn){btn.disabled=false;btn.textContent='🚀 Sab Add Karo';}
 }
 
 async function clearAllQ(){

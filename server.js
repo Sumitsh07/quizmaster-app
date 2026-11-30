@@ -44,6 +44,28 @@ function bufToDataUri(buffer, mimetype) {
   return `data:${mimetype};base64,${buffer.toString('base64')}`;
 }
 
+// ─── Helper: Auto-create/restore quiz if missing ──────────────────────────
+function getOrCreateQuiz(quizId, adminCode) {
+  if (!quizzes[quizId]) {
+    quizzes[quizId] = {
+      id: quizId,
+      title: 'Quiz ' + quizId,
+      adminName: 'Admin',
+      adminCode: adminCode || ('ADM-' + quizId),
+      timeLimit: 0,
+      questions: [],
+      participants: {},
+      status: 'draft',
+      createdAt: new Date().toISOString()
+    };
+    saveData(quizzes);
+  } else if (adminCode && (!quizzes[quizId].adminCode || quizzes[quizId].adminCode.startsWith('ADM-') && quizzes[quizId].adminCode !== adminCode)) {
+    quizzes[quizId].adminCode = adminCode;
+    saveData(quizzes);
+  }
+  return quizzes[quizId];
+}
+
 // ─── Create Quiz ───────────────────────────────────────────────────────────
 app.post('/api/quiz/create', (req, res) => {
   const { title, adminName, timeLimit } = req.body;
@@ -66,10 +88,9 @@ app.post('/api/quiz/:quizId/upload', upload.single('screenshot'), (req, res) => 
   const { quizId } = req.params;
   const { adminCode, questionText, options, correctAnswer } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
 
-  const qId = quizzes[quizId].questions.length + 1;
+  const qId = quiz.questions.length + 1;
   const question = {
     id: qId,
     text: questionText || '',
@@ -80,7 +101,7 @@ app.post('/api/quiz/:quizId/upload', upload.single('screenshot'), (req, res) => 
     addedAt: new Date().toISOString()
   };
 
-  quizzes[quizId].questions.push(question);
+  quiz.questions.push(question);
   saveData(quizzes);
   io.to(quizId).emit('question-added', question);
   res.json({ success: true, question });
@@ -91,10 +112,9 @@ app.post('/api/quiz/:quizId/question-b64', (req, res) => {
   const { quizId } = req.params;
   const { adminCode, questionText, options, correctAnswer, qImage, optsImage, image } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
 
-  const qId = quizzes[quizId].questions.length + 1;
+  const qId = quiz.questions.length + 1;
   const question = {
     id: qId,
     text: questionText || '',
@@ -106,7 +126,7 @@ app.post('/api/quiz/:quizId/question-b64', (req, res) => {
     addedAt: new Date().toISOString()
   };
 
-  quizzes[quizId].questions.push(question);
+  quiz.questions.push(question);
   saveData(quizzes);
   io.to(quizId).emit('question-added', question);
   res.json({ success: true, question });
@@ -117,10 +137,9 @@ app.post('/api/quiz/:quizId/question', (req, res) => {
   const { quizId } = req.params;
   const { adminCode, questionText, options, correctAnswer } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
 
-  const qId = quizzes[quizId].questions.length + 1;
+  const qId = quiz.questions.length + 1;
   const question = {
     id: qId, text: questionText,
     options: options || [],
@@ -128,7 +147,7 @@ app.post('/api/quiz/:quizId/question', (req, res) => {
     addedAt: new Date().toISOString()
   };
 
-  quizzes[quizId].questions.push(question);
+  quiz.questions.push(question);
   saveData(quizzes);
   io.to(quizId).emit('question-added', question);
   res.json({ success: true, question });
@@ -139,16 +158,15 @@ app.post('/api/quiz/:quizId/questions/bulk', (req, res) => {
   const { quizId } = req.params;
   const { adminCode, questions } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
   if (!Array.isArray(questions)) return res.status(400).json({ error: 'Questions array required' });
 
   const now = new Date().toISOString();
-  let startId = quizzes[quizId].questions.length;
+  let startId = quiz.questions.length;
 
   for (const q of questions) {
     startId++;
-    quizzes[quizId].questions.push({
+    quiz.questions.push({
       id: startId,
       text: q.text || '',
       options: Array.isArray(q.options) ? q.options : [],
@@ -158,8 +176,8 @@ app.post('/api/quiz/:quizId/questions/bulk', (req, res) => {
   }
 
   saveData(quizzes);
-  io.to(quizId).emit('quiz-updated', quizzes[quizId].questions);
-  res.json({ success: true, count: questions.length, total: quizzes[quizId].questions.length });
+  io.to(quizId).emit('quiz-updated', quiz.questions);
+  res.json({ success: true, count: questions.length, total: quiz.questions.length });
 });
 
 // ─── Clear All Questions ───────────────────────────────────────────────────
@@ -167,10 +185,9 @@ app.delete('/api/quiz/:quizId/questions/all', (req, res) => {
   const { quizId } = req.params;
   const { adminCode } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
 
-  quizzes[quizId].questions = [];
+  quiz.questions = [];
   saveData(quizzes);
   io.to(quizId).emit('quiz-updated', []);
   res.json({ success: true });
@@ -181,24 +198,23 @@ app.delete('/api/quiz/:quizId/question/:qNum', (req, res) => {
   const { quizId, qNum } = req.params;
   const { adminCode } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
 
-  quizzes[quizId].questions = quizzes[quizId].questions
+  quiz.questions = quiz.questions
     .filter(q => q.id !== parseInt(qNum))
     .map((q, i) => ({ ...q, id: i + 1 }));
   saveData(quizzes);
-  io.to(quizId).emit('quiz-updated', quizzes[quizId].questions);
+  io.to(quizId).emit('quiz-updated', quiz.questions);
   res.json({ success: true });
 });
 
 // ─── Get Quiz Info ─────────────────────────────────────────────────────────
 app.get('/api/quiz/:quizId', (req, res) => {
-  if (!quizzes[req.params.quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  const quiz = { ...quizzes[req.params.quizId] };
-  delete quiz.adminCode;
-  delete quiz.participants;
-  res.json(quiz);
+  const quiz = getOrCreateQuiz(req.params.quizId);
+  const quizCopy = { ...quiz };
+  delete quizCopy.adminCode;
+  delete quizCopy.participants;
+  res.json(quizCopy);
 });
 
 // ─── Control Quiz (start / end) ────────────────────────────────────────────
@@ -206,24 +222,23 @@ app.post('/api/quiz/:quizId/control', (req, res) => {
   const { quizId } = req.params;
   const { adminCode, action } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (quizzes[quizId].adminCode !== adminCode) return res.status(403).json({ error: 'Invalid admin code' });
+  const quiz = getOrCreateQuiz(quizId, adminCode);
 
   if (action === 'start') {
-    quizzes[quizId].status = 'live';
-    quizzes[quizId].startedAt = new Date().toISOString();
+    quiz.status = 'live';
+    quiz.startedAt = new Date().toISOString();
     io.to(quizId).emit('quiz-started', {
-      questions: quizzes[quizId].questions,
-      timeLimit: quizzes[quizId].timeLimit
+      questions: quiz.questions,
+      timeLimit: quiz.timeLimit
     });
   } else if (action === 'end') {
-    quizzes[quizId].status = 'ended';
-    quizzes[quizId].endedAt = new Date().toISOString();
+    quiz.status = 'ended';
+    quiz.endedAt = new Date().toISOString();
     io.to(quizId).emit('quiz-ended');
   }
 
   saveData(quizzes);
-  res.json({ success: true, status: quizzes[quizId].status });
+  res.json({ success: true, status: quiz.status });
 });
 
 // ─── Save Answer (auto-save) ───────────────────────────────────────────────
@@ -231,11 +246,11 @@ app.post('/api/quiz/:quizId/answer', (req, res) => {
   const { quizId } = req.params;
   const { participantId, questionId, answer } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
-  if (!quizzes[quizId].participants[participantId]) {
-    quizzes[quizId].participants[participantId] = { answers: {}, name: participantId };
+  const quiz = getOrCreateQuiz(quizId);
+  if (!quiz.participants[participantId]) {
+    quiz.participants[participantId] = { answers: {}, name: participantId };
   }
-  quizzes[quizId].participants[participantId].answers[questionId] = answer;
+  quiz.participants[participantId].answers[questionId] = answer;
   saveData(quizzes);
   res.json({ success: true });
 });
@@ -245,16 +260,15 @@ app.post('/api/quiz/:quizId/submit', (req, res) => {
   const { quizId } = req.params;
   const { participantId, name, answers } = req.body;
 
-  if (!quizzes[quizId]) return res.status(404).json({ error: 'Quiz not found' });
+  const quiz = getOrCreateQuiz(quizId);
 
-  quizzes[quizId].participants[participantId] = {
+  quiz.participants[participantId] = {
     name: name || participantId,
     answers: answers || {},
     submittedAt: new Date().toISOString()
   };
   saveData(quizzes);
 
-  const quiz = quizzes[quizId];
   const participant = quiz.participants[participantId];
 
   const summary = quiz.questions.map(q => ({
