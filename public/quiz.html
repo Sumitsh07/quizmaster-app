@@ -264,7 +264,7 @@
 <script>
 const quizId=location.pathname.split('/')[2];
 const params=new URLSearchParams(location.search);
-let uname=params.get('name')||localStorage.getItem('qn_'+quizId)||'';
+let uname=params.get('name')||localStorage.getItem('qn_'+quizId)||localStorage.getItem('quizName_'+quizId)||'';
 const pid=localStorage.getItem('pid_'+quizId)||('P'+Date.now());
 localStorage.setItem('pid_'+quizId,pid);
 

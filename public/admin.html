@@ -346,7 +346,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const quizId=location.pathname.split('/')[2];
-let adminCode=localStorage.getItem('ac_'+quizId)||'';
+let adminCode=localStorage.getItem('ac_'+quizId) || localStorage.getItem('adminCode_'+quizId) || '';
 let quiz=null;
 let pJoined=0, pSubmit=0;
 let corrMap={cr:'',man:''};
@@ -375,6 +375,7 @@ async function init(){
 function verifyAdmin(){
   adminCode=document.getElementById('authInput').value.trim();
   localStorage.setItem('ac_'+quizId,adminCode);
+  localStorage.setItem('adminCode_'+quizId,adminCode);
   document.getElementById('authModal').style.display='none';
   socket.emit('join-admin',{quizId});
 }
