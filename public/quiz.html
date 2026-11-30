@@ -28,28 +28,37 @@
     .wait-status{font-size:13px;color:var(--tb-muted);margin-top:16px}
 
     /* ══ MAIN QUIZ LAYOUT ══ */
-    #quizScreen{display:none;position:fixed;inset:0;flex-direction:column;background:var(--tb-bg)}
+    #quizScreen{display:none;position:fixed;inset:0;flex-direction:column;background:var(--tb-bg);height:100vh;overflow:hidden}
     #quizScreen.active{display:flex}
 
     /* TOP BAR */
-    .tb-topbar{background:var(--tb-blue);color:#fff;padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(26,115,232,.4)}
-    .tb-top-left{display:flex;align-items:center;gap:10px}
-    .tb-logo{font-weight:800;font-size:16px}
-    .tb-title{font-size:13px;opacity:.85;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .tb-timer{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:16px;font-weight:700;font-size:14px;display:none}
-    .tb-timer.warn{background:rgba(211,47,47,.8);animation:tp 1s infinite}
+    .tb-topbar{background:var(--tb-blue);color:#fff;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(26,115,232,.4);z-index:20}
+    .tb-top-left{display:flex;align-items:center;gap:12px}
+    .tb-logo{font-weight:800;font-size:18px}
+    .tb-title{font-size:14px;font-weight:600;opacity:.95;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tb-timer{background:rgba(255,255,255,.2);padding:6px 14px;border-radius:16px;font-weight:700;font-size:14px;display:none;align-items:center;gap:6px}
+    .tb-timer.warn{background:rgba(211,47,47,.9);animation:tp 1s infinite}
     @keyframes tp{0%,100%{opacity:1}50%{opacity:.5}}
-    .tb-menu-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .tb-att-badge{font-size:13px;color:rgba(255,255,255,.95);font-weight:600;background:rgba(255,255,255,.18);padding:5px 12px;border-radius:14px;white-space:nowrap}
+    .tb-menu-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:36px;height:36px;border-radius:8px;font-size:18px;cursor:pointer;display:none;align-items:center;justify-content:center}
 
-    /* QUESTION SCROLL AREA */
-    .tb-content{flex:1;overflow-y:auto;padding:12px 12px 0;-webkit-overflow-scrolling:touch}
+    /* PROGRESS BAR */
+    .tb-progress{height:4px;background:#e8f0fe;flex-shrink:0}
+    .tb-progress-fill{height:100%;background:var(--tb-blue);transition:width .3s}
+
+    /* ══ MAIN 2-COLUMN CONTAINER ══ */
+    .tb-main{display:flex;flex:1;min-height:0;overflow:hidden;position:relative}
+
+    /* LEFT COLUMN (Questions & Bottom bar) */
+    .tb-left-pane{display:flex;flex-direction:column;flex:1;min-width:0;height:100%;overflow:hidden}
+    .tb-content{flex:1;overflow-y:auto;padding:16px 20px;-webkit-overflow-scrolling:touch}
 
     /* QUESTION CARD */
-    .tb-qcard{background:var(--tb-white);border-radius:14px;overflow:hidden;box-shadow:var(--tb-shadow);margin-bottom:12px}
-    .tb-qcard-header{background:var(--tb-blue);padding:10px 16px;display:flex;align-items:center;justify-content:space-between}
+    .tb-qcard{background:var(--tb-white);border-radius:14px;overflow:hidden;box-shadow:var(--tb-shadow);margin-bottom:14px;max-width:960px;margin-left:auto;margin-right:auto;border:1px solid var(--tb-border)}
+    .tb-qcard-header{background:var(--tb-blue);padding:10px 18px;display:flex;align-items:center;justify-content:space-between}
     .tb-qcard-num{color:#fff;font-weight:700;font-size:14px}
     .tb-qcard-status{background:rgba(255,255,255,.25);color:#fff;font-size:12px;padding:3px 10px;border-radius:12px;font-weight:600}
-    .tb-qcard-status.answered{background:rgba(30,140,69,.7)}
+    .tb-qcard-status.answered{background:rgba(30,140,69,.85)}
 
     /* QUESTION IMAGE — Full width */
     .tb-q-img-box{width:100%;background:#000;position:relative;overflow:hidden}
@@ -57,24 +66,25 @@
     .tb-q-img.full{max-height:400px}
 
     /* QUESTION TEXT (if any) */
-    .tb-qtext{padding:14px 16px;font-size:16px;font-weight:600;line-height:1.6;color:var(--tb-text);border-bottom:1px solid var(--tb-border)}
+    .tb-qtext{padding:16px 18px;font-size:16px;font-weight:600;line-height:1.6;color:var(--tb-text);border-bottom:1px solid var(--tb-border);white-space:pre-wrap}
 
     /* OPTIONS IMAGE (cropped bottom) */
-    .tb-opts-img-box{padding:10px 12px 4px;background:#f8f9ff;border-bottom:1px solid var(--tb-border)}
+    .tb-opts-img-box{padding:10px 14px 4px;background:#f8f9ff;border-bottom:1px solid var(--tb-border)}
     .tb-opts-img-label{font-size:11px;font-weight:700;color:var(--tb-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
     .tb-opts-img{width:100%;border-radius:8px;display:block;border:1px solid var(--tb-border)}
 
     /* CLICKABLE OPTIONS (A B C D) */
-    .tb-options{padding:10px 12px 12px}
+    .tb-options{padding:12px 16px}
     .tb-opt{
       display:flex;align-items:center;gap:12px;
-      padding:14px 16px;border-radius:10px;
+      padding:12px 16px;border-radius:10px;
       border:2px solid var(--tb-border);
       background:var(--tb-white);cursor:pointer;
-      transition:all .15s;margin-bottom:9px;
-      min-height:52px;
+      transition:all .15s;margin-bottom:10px;
+      min-height:50px;
     }
-    .tb-opt:active{transform:scale(.98)}
+    .tb-opt:hover{border-color:#b0c4de;background:#f8fbff}
+    .tb-opt:active{transform:scale(.99)}
     .tb-opt.selected{border-color:var(--tb-blue);background:#e8f0fe}
     .tb-opt.selected .tb-opt-circle{background:var(--tb-blue);color:#fff;border-color:var(--tb-blue)}
     .tb-opt-circle{
@@ -92,41 +102,65 @@
     .tb-no-opt-hint{background:#fffde7;border:1.5px solid #fbc02d;border-radius:10px;padding:12px 16px;font-size:13px;color:#5d4037;margin:8px 12px 12px;line-height:1.5}
 
     /* BOTTOM NAVIGATION */
-    .tb-bottombar{background:var(--tb-white);border-top:2px solid var(--tb-border);padding:10px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
-    .tb-btn{flex:1;padding:12px 8px;border-radius:10px;border:none;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+    .tb-bottombar{
+      background:var(--tb-white);border-top:2px solid var(--tb-border);
+      padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,.06);
+    }
+    .tb-btn{padding:10px 20px;border-radius:10px;border:none;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
     .tb-btn:active{transform:scale(.97)}
-    .tb-btn-prev{background:#f0f4f9;color:var(--tb-text);border:1.5px solid var(--tb-border)}
-    .tb-btn-clear{background:#fff3f3;color:var(--tb-red);border:1.5px solid #ffcdd2;font-size:13px;flex:.7}
-    .tb-btn-next{background:var(--tb-blue);color:#fff}
-    .tb-btn-submit{background:var(--tb-green);color:#fff}
+    .tb-btn-prev{background:#f0f4f9;color:var(--tb-text);border:1.5px solid var(--tb-border);min-width:110px}
+    .tb-btn-clear{background:#fff3f3;color:var(--tb-red);border:1.5px solid #ffcdd2;font-size:13px}
+    .tb-btn-next{background:var(--tb-blue);color:#fff;min-width:110px}
 
-    /* PROGRESS BAR */
-    .tb-progress{height:3px;background:#e8f0fe;flex-shrink:0}
-    .tb-progress-fill{height:100%;background:var(--tb-blue);transition:width .3s}
-
-    /* ══ PALETTE DRAWER ══ */
-    .pal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150;display:none}
-    .pal-overlay.open{display:block}
-    .pal-drawer{position:fixed;right:0;top:0;bottom:0;width:min(300px,85vw);background:var(--tb-white);z-index:160;box-shadow:-4px 0 20px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
-    .pal-drawer.open{transform:translateX(0)}
-    .pal-header{background:var(--tb-blue);color:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-    .pal-header h3{font-size:16px;font-weight:700}
-    .pal-close{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-    .pal-scroll{flex:1;overflow-y:auto;padding:16px}
-    .pal-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
-    .pal-leg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--tb-muted)}
-    .pal-dot{width:16px;height:16px;border-radius:4px;flex-shrink:0}
+    /* ══ RIGHT COLUMN: QUESTION PALETTE (PERMANENT ON DESKTOP) ══ */
+    .pal-overlay{display:none}
+    .pal-drawer{
+      width:310px;flex-shrink:0;height:100%;background:var(--tb-white);
+      border-left:2px solid var(--tb-border);display:flex;flex-direction:column;
+      z-index:10;
+    }
+    .pal-header{background:var(--tb-blue);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+    .pal-header h3{font-size:15px;font-weight:700}
+    .pal-close{display:none;background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;align-items:center;justify-content:center}
+    .pal-scroll{flex:1;overflow-y:auto;padding:14px}
+    .pal-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #f0f0f0}
+    .pal-leg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--tb-muted);font-weight:500}
+    .pal-dot{width:14px;height:14px;border-radius:4px;flex-shrink:0}
     .pd-ans{background:var(--tb-answered)}.pd-cur{background:var(--tb-blue)}.pd-unt{background:#e0e0e0;border:1px solid #bdbdbd}
     .pal-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
     .pal-btn{aspect-ratio:1;border-radius:8px;border:2px solid var(--tb-border);background:var(--tb-white);font-weight:700;font-size:14px;cursor:pointer;transition:all .15s}
-    .pal-btn.cur{background:var(--tb-blue);border-color:var(--tb-blue);color:#fff}
+    .pal-btn:hover{border-color:var(--tb-blue);background:#f0f7ff}
+    .pal-btn.cur{background:var(--tb-blue);border-color:var(--tb-dark);color:#fff;box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--tb-blue)}
     .pal-btn.ans{background:var(--tb-answered);border-color:var(--tb-answered);color:#fff}
+    .pal-btn.ans.cur{background:var(--tb-answered);border-color:var(--tb-dark);color:#fff;box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--tb-blue)}
     .pal-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-    .ps{background:var(--tb-bg);border-radius:10px;padding:12px 8px;text-align:center}
-    .ps-n{font-size:24px;font-weight:800;display:block;margin-bottom:3px}
+    .ps{background:var(--tb-bg);border-radius:10px;padding:10px 6px;text-align:center}
+    .ps-n{font-size:22px;font-weight:800;display:block;margin-bottom:2px}
     .ps-l{font-size:11px;color:var(--tb-muted);font-weight:600;text-transform:uppercase}
     .ps-n.g{color:var(--tb-green)}.ps-n.b{color:var(--tb-blue)}.ps-n.gr{color:var(--tb-muted)}
-    .pal-submit{margin:16px;padding:14px;background:var(--tb-green);color:#fff;border:none;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;width:calc(100% - 32px)}
+    .pal-footer{padding:12px 14px;background:#f8f9fa;border-top:1px solid var(--tb-border);flex-shrink:0}
+    .pal-submit{width:100%;padding:13px;background:var(--tb-green);color:#fff;border:none;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+    .pal-submit:hover{background:#176f37}
+
+    /* RESPONSIVE FOR MOBILE SCREENS (<768px) */
+    @media (max-width: 767px){
+      .tb-menu-btn{display:flex}
+      .pal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150;display:none}
+      .pal-overlay.open{display:block}
+      .pal-drawer{
+        position:fixed;right:0;top:0;bottom:0;width:min(320px,85vw);
+        z-index:160;box-shadow:-4px 0 20px rgba(0,0,0,.2);
+        transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+      }
+      .pal-drawer.open{transform:translateX(0)}
+      .pal-close{display:flex}
+      .tb-title{max-width:140px}
+      .tb-att-badge{display:none}
+      .tb-btn-prev,.tb-btn-next{min-width:unset;flex:1}
+      .tb-content{padding:10px 10px 0}
+      .tb-bottombar{padding:10px}
+    }
 
     /* ══ SUMMARY ══ */
     #summaryScreen{display:none;position:fixed;inset:0;overflow-y:auto;background:var(--tb-bg)}
@@ -196,50 +230,55 @@
       <span class="tb-logo">⚡</span>
       <span class="tb-title" id="tbTitle">Quiz</span>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
+    <div style="display:flex;align-items:center;gap:12px">
       <div class="tb-timer" id="tbTimer">⏱ <span id="tbTimerTxt">00:00</span></div>
-      <span style="font-size:13px;color:rgba(255,255,255,.85);font-weight:600"><span id="tbAtt">0</span>/<span id="tbTot">0</span></span>
-      <button class="tb-menu-btn" onclick="openPalette()">☰</button>
+      <span class="tb-att-badge"><span id="tbAtt">0</span>/<span id="tbTot">0</span> Attempted</span>
+      <button class="tb-menu-btn" onclick="openPalette()" title="Question Palette">☰</button>
     </div>
   </div>
 
   <!-- Progress Bar -->
   <div class="tb-progress"><div class="tb-progress-fill" id="tbProgress" style="width:0%"></div></div>
 
-  <!-- Content -->
-  <div class="tb-content" id="tbContent">
-    <!-- Question card rendered here -->
-  </div>
-
-  <!-- Bottom Bar -->
-  <div class="tb-bottombar">
-    <button class="tb-btn tb-btn-prev" id="btnPrev" onclick="goTo(curIdx-1)">◀ Prev</button>
-    <button class="tb-btn tb-btn-clear" onclick="clearAns()">✕</button>
-    <button class="tb-btn tb-btn-next" id="btnNext" onclick="goTo(curIdx+1)">Next ▶</button>
-  </div>
-</div>
-
-<!-- ══ PALETTE DRAWER ══ -->
-<div class="pal-overlay" id="palOverlay" onclick="closePalette()"></div>
-<div class="pal-drawer" id="palDrawer">
-  <div class="pal-header">
-    <h3>Question Palette</h3>
-    <button class="pal-close" onclick="closePalette()">✕</button>
-  </div>
-  <div class="pal-scroll">
-    <div class="pal-legend">
-      <div class="pal-leg"><div class="pal-dot pd-ans"></div>Answered</div>
-      <div class="pal-leg"><div class="pal-dot pd-cur"></div>Current</div>
-      <div class="pal-leg"><div class="pal-dot pd-unt"></div>Not Attempted</div>
+  <!-- Main 2-Column Body -->
+  <div class="tb-main">
+    <!-- Left Pane: Question card and Bottom Navigation -->
+    <div class="tb-left-pane">
+      <div class="tb-content" id="tbContent">
+        <!-- Question card rendered here -->
+      </div>
+      <div class="tb-bottombar">
+        <button class="tb-btn tb-btn-prev" id="btnPrev" onclick="goTo(curIdx-1)">◀ Previous</button>
+        <button class="tb-btn tb-btn-clear" onclick="clearAns()">✕ Clear</button>
+        <button class="tb-btn tb-btn-next" id="btnNext" onclick="handleNext()">Next ▶</button>
+      </div>
     </div>
-    <div class="pal-grid" id="palGrid"></div>
-    <div class="pal-stats">
-      <div class="ps"><span class="ps-n g" id="psA">0</span><span class="ps-l">Done</span></div>
-      <div class="ps"><span class="ps-n gr" id="psS">0</span><span class="ps-l">Skipped</span></div>
-      <div class="ps"><span class="ps-n b" id="psT">0</span><span class="ps-l">Total</span></div>
-    </div>
+
+    <!-- Right Pane: Question Palette (Permanent on Desktop/Tablet, Slide Drawer on Mobile) -->
+    <div class="pal-overlay" id="palOverlay" onclick="closePalette()"></div>
+    <aside class="pal-drawer" id="palDrawer">
+      <div class="pal-header">
+        <h3>Question Palette</h3>
+        <button class="pal-close" onclick="closePalette()">✕</button>
+      </div>
+      <div class="pal-scroll">
+        <div class="pal-legend">
+          <div class="pal-leg"><div class="pal-dot pd-ans"></div>Answered</div>
+          <div class="pal-leg"><div class="pal-dot pd-cur"></div>Current</div>
+          <div class="pal-leg"><div class="pal-dot pd-unt"></div>Not Attempted</div>
+        </div>
+        <div class="pal-grid" id="palGrid"></div>
+        <div class="pal-stats">
+          <div class="ps"><span class="ps-n g" id="psA">0</span><span class="ps-l">Done</span></div>
+          <div class="ps"><span class="ps-n gr" id="psS">0</span><span class="ps-l">Skipped</span></div>
+          <div class="ps"><span class="ps-n b" id="psT">0</span><span class="ps-l">Total</span></div>
+        </div>
+      </div>
+      <div class="pal-footer">
+        <button class="pal-submit" onclick="confirmSubmit()">🎯 Submit Quiz</button>
+      </div>
+    </aside>
   </div>
-  <button class="pal-submit" onclick="closePalette();confirmSubmit()">🎯 Submit Quiz</button>
 </div>
 
 <!-- ══ SUMMARY ══ -->
@@ -300,6 +339,7 @@ function startQuiz(qs,tl){
   document.getElementById('tbTot').textContent=qs.length;
   document.getElementById('psT').textContent=qs.length;
   buildPalette();
+  updateCounts();
   renderQ(0);
   if(tl&&tl>0){timerSec=tl*60;document.getElementById('tbTimer').style.display='flex';runTimer();}
 }
@@ -314,6 +354,16 @@ function renderQ(idx){
   document.getElementById('tbProgress').style.width=pct+'%';
   document.getElementById('btnPrev').disabled=(idx===0);
   document.getElementById('btnPrev').style.opacity=(idx===0)?'0.4':'1';
+
+  // Bottombar Next / Submit button
+  const nextBtn=document.getElementById('btnNext');
+  if(idx===questions.length-1){
+    nextBtn.innerHTML='Submit 🎯';
+    nextBtn.style.background='var(--tb-green)';
+  } else {
+    nextBtn.innerHTML='Next ▶';
+    nextBtn.style.background='var(--tb-blue)';
+  }
 
   // Build question HTML
   let html=`<div class="tb-qcard">
@@ -369,15 +419,12 @@ function renderQ(idx){
     </div>`;
   }
 
-  html+=`</div>`; // close qcard
-
-  // Last question — show submit button
+  // Last question — also show submit button at bottom of card
   if(idx===questions.length-1){
-    html+=`<button onclick="confirmSubmit()" style="width:100%;margin-top:12px;padding:16px;background:#1e8c45;color:#fff;border:none;border-radius:14px;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 4px 12px rgba(30,140,69,.35)">🎯 Quiz Submit Karo</button>`;
-    document.getElementById('btnNext').style.display='none';
-  } else {
-    document.getElementById('btnNext').style.display='flex';
+    html+=`<button onclick="confirmSubmit()" style="width:100%;margin-top:14px;padding:15px;background:#1e8c45;color:#fff;border:none;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(30,140,69,.35);transition:background .15s">🎯 Submit Quiz</button>`;
   }
+
+  html+=`</div>`; // close qcard
 
   document.getElementById('tbContent').innerHTML=html;
   document.getElementById('tbContent').scrollTop=0;
@@ -387,6 +434,14 @@ function renderQ(idx){
     b.classList.toggle('cur',i===idx);
     b.classList.toggle('ans',!!answers[questions[i].id]);
   });
+}
+
+function handleNext(){
+  if(curIdx===questions.length-1){
+    confirmSubmit();
+  } else {
+    goTo(curIdx+1);
+  }
 }
 
 // ── SELECT OPTION ──
