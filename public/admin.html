@@ -274,23 +274,27 @@
       <!-- ══ BULK TAB ══ -->
       <div id="bulkTab" class="hidden">
         <div class="bulk-hint">
-          <strong>📋 Bulk Questions Paste Karein:</strong><br>
-          Aap kisi bhi aam format mein paste kar sakte hain:<br><br>
+          <strong>📋 Bulk Questions Paste Karein (Bina Answer ke):</strong><br>
+          Aapko koi answer likhne ki zaroorat nahi hai, bas question aur options paste karein:<br><br>
           <b>Format 1 (Ek line mein options):</b><br>
-          <code>1. Bharat ki rajdhani kya hai?</code><br>
-          <code>A. Mumbai B. Delhi C. Kolkata D. Chennai</code><br>
-          <code>Ans: B</code><br><br>
+          <code>1. If H = 17, I = 19, J = 21, then M = ?</code><br>
+          <code>A. 25 B. 27 C. 29 D. 31</code><br><br>
           <b>Format 2 (Alag-alag lines mein options):</b><br>
-          <code>Water ka formula kya hai?</code><br>
-          <code>A) CO2</code><br>
-          <code>B) H2O</code><br>
-          <code>C) O2</code><br>
-          <code>D) NaCl</code><br>
-          <code>Ans: B</code>
+          <code>What is the capital of India?</code><br>
+          <code>A. Mumbai</code><br>
+          <code>B. Delhi</code><br>
+          <code>C. Kolkata</code><br>
+          <code>D. Chennai</code>
         </div>
         <div class="fg">
           <label>Questions Paste Karo</label>
           <textarea id="bulkText" placeholder="Yahan questions paste karo..." rows="12"></textarea>
+        </div>
+        <div style="margin:8px 0 14px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none;color:var(--text);font-weight:600">
+            <input type="checkbox" id="noAnsCheck" style="width:16px;height:16px" checked>
+            🔒 Sahi Jawab hide rakhein (End summary mein sirf attempt kiya hua option dikhega, answer reveal nahi hoga)
+          </label>
         </div>
         <div class="bulk-prev" id="bulkPrev"></div>
         <div style="display:flex;gap:8px;margin-top:10px">
@@ -595,6 +599,7 @@ function clearManual(){
 
 // ── BULK ──
 function parseBulk(raw){
+  const hideAns = document.getElementById('noAnsCheck') ? document.getElementById('noAnsCheck').checked : true;
   const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
   const questions = [];
   let currentQ = null;
@@ -608,7 +613,7 @@ function parseBulk(raw){
     // Check if line is an answer key like 'Ans: B' or 'Answer: C'
     const ansMatch = line.match(ansRegex);
     if (ansMatch) {
-      if (currentQ) currentQ.correctAnswer = ansMatch[1].toUpperCase();
+      if (!hideAns && currentQ) currentQ.correctAnswer = ansMatch[1].toUpperCase();
       continue;
     }
 
