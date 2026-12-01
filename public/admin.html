@@ -47,7 +47,7 @@
     .tab.active{background:var(--white);color:var(--blue);box-shadow:var(--shadow)}
 
     /* ── CROPPER SECTION ── */
-    .crop-container{position:relative;border-radius:10px;overflow:hidden;border:2px solid var(--border);background:#1a1a2e;user-select:none}
+    .crop-container{position:relative;border-radius:10px;overflow:hidden;border:2px solid var(--border);background:#fff;user-select:none}
     .crop-img{width:100%;display:block;cursor:crosshair}
     .crop-line{position:absolute;left:0;right:0;height:4px;background:#facc15;cursor:ns-resize;z-index:10;box-shadow:0 0 8px rgba(250,204,21,.8)}
     .crop-line::before{content:'';position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:80px;height:28px;background:#facc15;border-radius:14px}
@@ -61,7 +61,19 @@
     .crop-preview-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
     .crop-prev{border-radius:8px;overflow:hidden;border:1.5px solid var(--border)}
     .crop-prev-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--border)}
-    .crop-prev-img{width:100%;max-height:120px;object-fit:contain;background:#1a1a2e;display:block}
+    .crop-prev-img{width:100%;max-height:120px;object-fit:contain;background:#fff;display:block}
+
+    /* ── DIAGRAM & OPTION IMAGE PASTE ── */
+    .diag-zone{border:2px dashed var(--border);border-radius:10px;padding:16px;text-align:center;cursor:pointer;background:var(--bg);transition:all .18s}
+    .diag-zone:hover,.diag-zone.drag{border-color:var(--blue);background:var(--blue-l)}
+    .diag-zone-prev{position:relative;border:1.5px solid var(--border);border-radius:10px;padding:8px;background:#fff;text-align:center}
+    .diag-zone-prev img{max-width:100%;max-height:200px;object-fit:contain;display:block;margin:0 auto;border-radius:6px}
+    .diag-rm{position:absolute;top:6px;right:6px;background:var(--red);color:#fff;border:none;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
+    .opt-img-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:all .15s}
+    .opt-img-btn:hover{border-color:var(--blue);background:var(--blue-l)}
+    .opt-img-wrap{display:flex;align-items:center;gap:8px;flex:1;background:#f8fafc;border:1.5px solid var(--blue);border-radius:8px;padding:4px 8px}
+    .opt-img-wrap img{max-height:42px;max-width:140px;object-fit:contain;background:#fff;border-radius:4px}
+    .opt-img-clear{margin-left:auto;background:#fee2e2;color:var(--red);border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer}
 
     /* ── UPLOAD ZONE ── */
     .upload-zone{border:2.5px dashed var(--border);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
@@ -159,25 +171,25 @@
       </div>
 
       <div class="tabs">
-        <button class="tab active" data-tab="crop">📸 Screenshot (Auto-Crop)</button>
-        <button class="tab" data-tab="manual">✍️ Manual</button>
+        <button class="tab active" data-tab="crop">📸 Screenshot (Paste/Crop)</button>
+        <button class="tab" data-tab="manual">📐 Manual + Diagram</button>
         <button class="tab" data-tab="bulk">📋 Bulk</button>
       </div>
 
       <!-- ══ CROP TAB ══ -->
       <div id="cropTab">
         <div class="crop-hint">
-          <strong>📸 Screenshot Upload Karo</strong><br>
-          1. Screenshot select karo<br>
-          2. Peeli line ko drag karo — Question aur Options alag ho jayenge<br>
+          <strong>📸 Screenshot / Diagram Seedha Paste Karein</strong><br>
+          1. Laptop par <b>Win + Shift + S</b> se copy karke yahan seedha <b>Ctrl + V</b> dabao (ya image select karo)<br>
+          2. Peeli line drag karke Question+Diagram aur Options alag karo<br>
           3. "Add Question" dabao — done! ✅
         </div>
 
         <!-- Upload Zone -->
         <div class="upload-zone" id="cropUploadZone">
-          <div class="upload-zone-icon">📷</div>
-          <p>Screenshot yahan drag karo ya click karo</p>
-          <small>JPG, PNG, WEBP · Max 20MB</small>
+          <div class="upload-zone-icon">📋</div>
+          <p>Yahan seedha <b>Ctrl + V</b> se Paste karein</p>
+          <small>Ya drag/click karke image upload karein (JPG, PNG, WEBP)</small>
           <input type="file" id="cropFileInput" accept="image/*" hidden>
         </div>
 
@@ -194,11 +206,11 @@
           <div class="crop-preview-row">
             <div class="crop-prev">
               <div class="crop-prev-label">📋 Question Part</div>
-              <canvas id="canvasQ" style="width:100%;max-height:120px;object-fit:contain;display:block;background:#1a1a2e"></canvas>
+              <canvas id="canvasQ" style="width:100%;max-height:120px;object-fit:contain;display:block;background:#fff"></canvas>
             </div>
             <div class="crop-prev">
               <div class="crop-prev-label">🔡 Options Part</div>
-              <canvas id="canvasO" style="width:100%;max-height:120px;object-fit:contain;display:block;background:#1a1a2e"></canvas>
+              <canvas id="canvasO" style="width:100%;max-height:120px;object-fit:contain;display:block;background:#fff"></canvas>
             </div>
           </div>
 
@@ -243,19 +255,57 @@
         </div>
       </div>
 
-      <!-- ══ MANUAL TAB ══ -->
+      <!-- ══ MANUAL + DIAGRAM TAB ══ -->
       <div id="manualTab" class="hidden">
         <div class="fg">
-          <label>Question Text *</label>
-          <textarea id="manQText" placeholder="Yahan question type karo..." rows="4"></textarea>
+          <label>📐 Question Diagram / Figure (Optional — Win+Shift+S ke baad Ctrl+V dabao)</label>
+          <div class="diag-zone" id="manDiagZone">
+            <div style="font-size:24px;margin-bottom:4px">📐</div>
+            <div style="font-size:13px;font-weight:600">Diagram yahan <b>Ctrl + V</b> se Paste karein ya Click karein</div>
+            <small style="color:var(--muted);font-size:11px">Geometry / Reasoning Figure ke liye best</small>
+            <input type="file" id="manDiagInput" accept="image/*" hidden>
+          </div>
+          <div class="diag-zone-prev hidden" id="manDiagPrev">
+            <img id="manDiagImg" src="" alt="Diagram preview">
+            <button type="button" class="diag-rm" onclick="clearManDiag()">✕ Remove</button>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>Question Text (agar diagram hai toh optional)</label>
+          <textarea id="manQText" placeholder="Yahan question type ya paste karo (Ctrl+V se diagram bhi paste ho jayega)..." rows="3"></textarea>
         </div>
         <div class="fg">
-          <label>Options A B C D</label>
+          <label>Options A B C D (Text likhein ya Ctrl+V / 🖼️ se figure lagayein)</label>
           <div class="opts-g">
-            <div class="or"><div class="ol ol-a">A</div><input id="manA" placeholder="Option A"></div>
-            <div class="or"><div class="ol ol-b">B</div><input id="manB" placeholder="Option B"></div>
-            <div class="or"><div class="ol ol-c">C</div><input id="manC" placeholder="Option C"></div>
-            <div class="or"><div class="ol ol-d">D</div><input id="manD" placeholder="Option D"></div>
+            <div class="or" data-opt-idx="0">
+              <div class="ol ol-a">A</div>
+              <input id="manA" data-opt-input="0" placeholder="Option A text (ya Ctrl+V se figure paste karein)">
+              <div class="opt-img-wrap hidden" id="manOptWrap0"><img id="manOptImg0" src=""><button type="button" class="opt-img-clear" onclick="clearManOptImg(0)">✕</button></div>
+              <button type="button" class="opt-img-btn" onclick="pickManOptImg(0)" title="Option A figure upload karein">🖼️</button>
+              <input type="file" id="manOptFile0" accept="image/*" hidden onchange="onManOptFile(0,this)">
+            </div>
+            <div class="or" data-opt-idx="1">
+              <div class="ol ol-b">B</div>
+              <input id="manB" data-opt-input="1" placeholder="Option B text (ya Ctrl+V se figure paste karein)">
+              <div class="opt-img-wrap hidden" id="manOptWrap1"><img id="manOptImg1" src=""><button type="button" class="opt-img-clear" onclick="clearManOptImg(1)">✕</button></div>
+              <button type="button" class="opt-img-btn" onclick="pickManOptImg(1)" title="Option B figure upload karein">🖼️</button>
+              <input type="file" id="manOptFile1" accept="image/*" hidden onchange="onManOptFile(1,this)">
+            </div>
+            <div class="or" data-opt-idx="2">
+              <div class="ol ol-c">C</div>
+              <input id="manC" data-opt-input="2" placeholder="Option C text (ya Ctrl+V se figure paste karein)">
+              <div class="opt-img-wrap hidden" id="manOptWrap2"><img id="manOptImg2" src=""><button type="button" class="opt-img-clear" onclick="clearManOptImg(2)">✕</button></div>
+              <button type="button" class="opt-img-btn" onclick="pickManOptImg(2)" title="Option C figure upload karein">🖼️</button>
+              <input type="file" id="manOptFile2" accept="image/*" hidden onchange="onManOptFile(2,this)">
+            </div>
+            <div class="or" data-opt-idx="3">
+              <div class="ol ol-d">D</div>
+              <input id="manD" data-opt-input="3" placeholder="Option D text (ya Ctrl+V se figure paste karein)">
+              <div class="opt-img-wrap hidden" id="manOptWrap3"><img id="manOptImg3" src=""><button type="button" class="opt-img-clear" onclick="clearManOptImg(3)">✕</button></div>
+              <button type="button" class="opt-img-btn" onclick="pickManOptImg(3)" title="Option D figure upload karein">🖼️</button>
+              <input type="file" id="manOptFile3" accept="image/*" hidden onchange="onManOptFile(3,this)">
+            </div>
           </div>
         </div>
         <div class="fg">
@@ -417,7 +467,10 @@ function renderQList(qs){
           ${q.image&&!q.qImage?`<img src="${q.image}" class="q-thumb">`:''}
         </div>
         ${q.text?`<div class="q-txt">${q.text}</div>`:''}
-        <div class="q-opts-mini">${q.options.map((o,i)=>`<span class="q-opt-mini ${q.correctAnswer===L[i]?'cor':''}">${L[i]}: ${o}</span>`).join('')}</div>
+        <div class="q-opts-mini">${q.options.map((o,i)=>{
+          const isImg=o&&(o.startsWith('data:image')||o.startsWith('/uploads/'));
+          return `<span class="q-opt-mini ${q.correctAnswer===L[i]?'cor':''}">${L[i]}: ${isImg?`<img src="${o}" style="height:22px;vertical-align:middle;border-radius:3px;background:#fff">`:o}</span>`;
+        }).join('')}</div>
       </div>
       <button class="del-btn" onclick="delQ(${q.id})">🗑️</button>
     </div>`).join('');
@@ -516,22 +569,27 @@ function updateCropPreviews(){
   const pct=splitPercent/100;
   const splitY=Math.round(imgNaturalH*pct);
 
-  // Question canvas
+  // Question canvas (white bg for transparent PNG diagrams)
   const cQ=document.getElementById('canvasQ');
   cQ.width=imgNaturalW; cQ.height=splitY;
   const ctxQ=cQ.getContext('2d');
+  ctxQ.fillStyle='#ffffff';
+  ctxQ.fillRect(0,0,cQ.width,cQ.height);
   ctxQ.drawImage(origImgEl,0,0,imgNaturalW,splitY,0,0,imgNaturalW,splitY);
 
   // Options canvas
   const cO=document.getElementById('canvasO');
   cO.width=imgNaturalW; cO.height=imgNaturalH-splitY;
   const ctxO=cO.getContext('2d');
+  ctxO.fillStyle='#ffffff';
+  ctxO.fillRect(0,0,cO.width,cO.height);
   ctxO.drawImage(origImgEl,0,splitY,imgNaturalW,imgNaturalH-splitY,0,0,imgNaturalW,imgNaturalH-splitY);
 }
 
 function resetCropper(){
   document.getElementById('cropperArea').style.display='none';
   document.getElementById('fullImgOpt').style.display='none';
+  document.getElementById('fullImgCheck').checked=false;
   document.getElementById('cropUploadZone').style.display='block';
   document.getElementById('cropImg').src='';
   document.getElementById('cropQText').value='';
@@ -555,9 +613,9 @@ async function addCroppedQuestion(){
     // Cropped
     const cQ=document.getElementById('canvasQ');
     const cO=document.getElementById('canvasO');
-    if(!cQ.width){toast('Pehle image upload karo!','err');return;}
-    qImgData=cQ.toDataURL('image/jpeg',0.85);
-    optsImgData=cO.toDataURL('image/jpeg',0.85);
+    if(!cQ.width){toast('Pehle image upload ya Ctrl+V se paste karo!','err');return;}
+    qImgData=cQ.toDataURL('image/jpeg',0.9);
+    optsImgData=cO.toDataURL('image/jpeg',0.9);
   }
 
   // Send to server as base64
@@ -579,13 +637,142 @@ async function addCroppedQuestion(){
   else toast('Error: '+(d.error||'Failed'),'err');
 }
 
-// ── MANUAL ──
+// ── IMAGE COMPRESS HELPER (white background for diagrams) ──
+function fileToCompressedDataUrl(file, maxW=1200, quality=0.9){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width, h=img.height;
+        if(w>maxW){h=Math.round(h*(maxW/w));w=maxW;}
+        const c=document.createElement('canvas');
+        c.width=w;c.height=h;
+        const ctx=c.getContext('2d');
+        ctx.fillStyle='#ffffff';
+        ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        resolve(c.toDataURL('image/jpeg',quality));
+      };
+      img.onerror=()=>resolve(ev.target.result);
+      img.src=ev.target.result;
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── MANUAL + DIAGRAM ──
+let manDiagData='';
+let manOptImgs=['','','',''];
+const manOptIds=['manA','manB','manC','manD'];
+
+const mdz=document.getElementById('manDiagZone');
+const mdi=document.getElementById('manDiagInput');
+mdz.addEventListener('click',()=>mdi.click());
+mdz.addEventListener('dragover',e=>{e.preventDefault();mdz.classList.add('drag');});
+mdz.addEventListener('dragleave',()=>mdz.classList.remove('drag'));
+mdz.addEventListener('drop',async e=>{
+  e.preventDefault();mdz.classList.remove('drag');
+  if(e.dataTransfer.files[0]) await setManDiag(e.dataTransfer.files[0]);
+});
+mdi.addEventListener('change',async e=>{
+  if(e.target.files[0]) await setManDiag(e.target.files[0]);
+});
+
+async function setManDiag(file){
+  manDiagData=await fileToCompressedDataUrl(file,1200,0.9);
+  document.getElementById('manDiagImg').src=manDiagData;
+  document.getElementById('manDiagZone').classList.add('hidden');
+  document.getElementById('manDiagPrev').classList.remove('hidden');
+  toast('📐 Diagram attach ho gaya!');
+}
+function clearManDiag(){
+  manDiagData='';
+  document.getElementById('manDiagImg').src='';
+  document.getElementById('manDiagPrev').classList.add('hidden');
+  document.getElementById('manDiagZone').classList.remove('hidden');
+  mdi.value='';
+}
+
+function pickManOptImg(idx){document.getElementById('manOptFile'+idx).click();}
+async function onManOptFile(idx,input){
+  if(input.files&&input.files[0]) await setManOptImg(idx,input.files[0]);
+}
+async function setManOptImg(idx,file){
+  const data=await fileToCompressedDataUrl(file,600,0.9);
+  manOptImgs[idx]=data;
+  document.getElementById('manOptImg'+idx).src=data;
+  document.getElementById('manOptWrap'+idx).classList.remove('hidden');
+  document.getElementById(manOptIds[idx]).classList.add('hidden');
+  toast('🖼️ Option '+['A','B','C','D'][idx]+' figure attach ho gaya!');
+}
+function clearManOptImg(idx){
+  manOptImgs[idx]='';
+  document.getElementById('manOptImg'+idx).src='';
+  document.getElementById('manOptWrap'+idx).classList.add('hidden');
+  document.getElementById(manOptIds[idx]).classList.remove('hidden');
+  document.getElementById('manOptFile'+idx).value='';
+}
+
+// Global Ctrl+V Paste handler for Cropper + Manual Diagram + Option Figures
+document.addEventListener('paste',async e=>{
+  const items=(e.clipboardData||window.clipboardData)?.items;
+  if(!items) return;
+  let imgFile=null;
+  for(const item of items){
+    if(item.type&&item.type.startsWith('image/')){
+      imgFile=item.getAsFile();
+      break;
+    }
+  }
+  if(!imgFile) return;
+
+  const isCropActive=!document.getElementById('cropTab').classList.contains('hidden');
+  const isManualActive=!document.getElementById('manualTab').classList.contains('hidden');
+
+  if(isCropActive){
+    e.preventDefault();
+    loadImage(imgFile);
+    toast('📋 Screenshot paste ho gaya! Peeli line adjust karein.');
+  } else if(isManualActive){
+    e.preventDefault();
+    const activeEl=document.activeElement;
+    if(activeEl&&activeEl.dataset&&activeEl.dataset.optInput!==undefined){
+      await setManOptImg(parseInt(activeEl.dataset.optInput,10),imgFile);
+    } else {
+      await setManDiag(imgFile);
+    }
+  }
+});
+
 async function addManual(){
   const text=document.getElementById('manQText').value.trim();
-  const opts=['manA','manB','manC','manD'].map(id=>document.getElementById(id).value.trim()).filter(Boolean);
-  if(!text){toast('Question text zaroori hai!','err');return;}
-  const r=await fetch('/api/quiz/'+quizId+'/question',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({adminCode,questionText:text,options:opts,correctAnswer:corrMap.man})});
+  const opts=[0,1,2,3].map(i=>manOptImgs[i]||document.getElementById(manOptIds[i]).value.trim()).filter(Boolean);
+  if(!text&&!manDiagData){toast('Question text ya Diagram zaroori hai!','err');return;}
+
+  let r;
+  if(manDiagData){
+    r=await fetch('/api/quiz/'+quizId+'/question-b64',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        adminCode,
+        questionText:text,
+        options:opts,
+        correctAnswer:corrMap.man,
+        qImage:manDiagData,
+        optsImage:'',
+        image:''
+      })
+    });
+  } else {
+    r=await fetch('/api/quiz/'+quizId+'/question',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({adminCode,questionText:text,options:opts,correctAnswer:corrMap.man})
+    });
+  }
   const d=await r.json();
   if(d.success){toast('✅ Question add ho gaya!');clearManual();reloadQ();}
   else toast('Error: '+d.error,'err');
@@ -593,7 +780,11 @@ async function addManual(){
 function clearManual(){
   corrMap.man='';
   document.getElementById('manQText').value='';
-  ['manA','manB','manC','manD'].forEach(id=>document.getElementById(id).value='');
+  clearManDiag();
+  [0,1,2,3].forEach(i=>{
+    document.getElementById(manOptIds[i]).value='';
+    clearManOptImg(i);
+  });
   document.querySelectorAll('.corr-btn[data-g="man"]').forEach(b=>b.classList.remove('sel'));
 }
 

@@ -61,9 +61,9 @@
     .tb-qcard-status.answered{background:rgba(30,140,69,.85)}
 
     /* QUESTION IMAGE — Full width */
-    .tb-q-img-box{width:100%;background:#000;position:relative;overflow:hidden}
-    .tb-q-img{width:100%;display:block;cursor:zoom-in;max-height:280px;object-fit:contain;background:#1a1a2e}
-    .tb-q-img.full{max-height:400px}
+    .tb-q-img-box{width:100%;background:#fff;position:relative;overflow:hidden;border-bottom:1px solid var(--tb-border);padding:8px}
+    .tb-q-img{width:100%;display:block;cursor:zoom-in;max-height:300px;object-fit:contain;background:#fff;border-radius:6px}
+    .tb-q-img.full{max-height:420px}
 
     /* QUESTION TEXT (if any) */
     .tb-qtext{padding:16px 18px;font-size:16px;font-weight:600;line-height:1.6;color:var(--tb-text);border-bottom:1px solid var(--tb-border);white-space:pre-wrap}
@@ -96,7 +96,7 @@
       transition:all .15s;
     }
     .tb-opt-text{font-size:15px;font-weight:500;color:var(--tb-text);line-height:1.4;flex:1}
-    .tb-opt-img{max-height:48px;border-radius:6px;border:1px solid var(--tb-border);object-fit:contain}
+    .tb-opt-img{max-height:90px;max-width:100%;border-radius:6px;border:1px solid var(--tb-border);object-fit:contain;background:#fff;padding:2px}
 
     /* NO OPTIONS (image only) */
     .tb-no-opt-hint{background:#fffde7;border:1.5px solid #fbc02d;border-radius:10px;padding:12px 16px;font-size:13px;color:#5d4037;margin:8px 12px 12px;line-height:1.5}
@@ -555,7 +555,8 @@ function showSummary(summary,stats){
           if(s.correctAnswer===L) c+=' sro-cor';
           else if(s.yourAnswer===L&&s.isCorrect===false) c+=' sro-wr';
           else if(s.yourAnswer===L&&!s.correctAnswer) c+=' sro-sel';
-          return `<span class="${c}">${L}: ${o}</span>`;
+          const isImg=o&&(o.startsWith('data:image')||o.startsWith('/uploads/'));
+          return `<span class="${c}">${L}: ${isImg?`<img src="${o}" style="max-height:48px;vertical-align:middle;border-radius:4px;background:#fff;margin-left:4px" onclick="zoomImg('${o}')">`:o}</span>`;
         }).join('')}</div>`:''}
         <div class="sr-ans">
           Aapka jawab: <span class="your ${s.isCorrect===false?'wr':''}">${s.yourAnswer||'Not Attempted'}</span>
